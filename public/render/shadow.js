@@ -8,6 +8,10 @@ const val = value => ({ value }), KEYS = [0, 1, 2, 3], RAD = [16, 55, 190, 750],
 /** uniforms shared by every lit material (makeMaterials spreads them into its own set). uSunDir: direction to the light, the sun or (uMoon = 1) the moon */
 export const SH = { ...LT, ...Object.fromEntries(KEYS.flatMap(i => [['uSh' + i, val(NO_MAP)], ['uShM' + i, val(new THREE.Matrix4())]])), uShT: val(new THREE.Vector4(0.02, 0.05, 0.2, 0.7)), uShd: val(0), uPass: val(0), uSunDir: val(new THREE.Vector3(0, 1, 0)), uNight: val(0), uMoon: val(0), uSunOn: val(1) };
 
+const next = i => i < 3 ? `shC${i + 1}(w, o)` : '1.0';
+const casc = (i, r) => `float shC${i}(vec3 w, vec3 o) { vec3 p = (uShM${i} * vec4(w + o * uShT[${i}], 1.0)).xyz; vec2 e = abs(p.xy - 0.5); float a = smoothstep(0.43, 0.49, max(e.x, e.y));
+  if (a >= 1.0) return ${next(i)}; float s = shPcf(uSh${i}, p, ${r}); if (a > 0.0) s = mix(s, ${next(i)}, a); return s; }
+`;
 /** GLSL (fragment; needs uSunDir): sunShadow(world position, normal) = 1 lit .. 0 in shadow; spotLights() of render/lights.js */
 export const SHADOW_GLSL = /* glsl */`
 precision highp sampler2DShadow;
@@ -17,24 +21,10 @@ float shPcf(sampler2DShadow m, vec3 p, float r) {   // 12 hardware taps on a spi
   for (int i = 11; i >= 0; i--) { if (i == 7 && (s <= 0.0 || s >= 4.0)) return s * 0.25; float a = float(i) * 2.39996, q = sqrt((float(i) + 0.5) / 12.0); s += textureLod(m, p + vec3(vec2(cos(a), sin(a)) * q * t, 0.0), 0.0); }
   return s / 12.0;
 }
-float shTap(int c, vec3 p) {   // a cascade's map by index: GLSL ES 3.0 cannot index samplers with a variable
-  if (c == 0) return textureLod(uSh0, p, 0.0); if (c == 1) return textureLod(uSh1, p, 0.0); if (c == 2) return textureLod(uSh2, p, 0.0); return textureLod(uSh3, p, 0.0);
-}
-float shPcfC(int c, vec3 p, float r) {   // shPcf on cascade c (all four maps have the same size)
-  vec2 t = r / vec2(textureSize(uSh0, 0)); p.z = min(p.z, 0.9999); float s = 0.0;
-  for (int i = 11; i >= 0; i--) { if (i == 7 && (s <= 0.0 || s >= 4.0)) return s * 0.25; float a = float(i) * 2.39996, q = sqrt((float(i) + 0.5) / 12.0); s += shTap(c, p + vec3(vec2(cos(a), sin(a)) * q * t, 0.0)); }
-  return s / 12.0;
-}
-const float SH_R[4] = float[4](2.6, 1.9, 1.6, 1.3);
-float sunShadow(vec3 w, vec3 n) {   // nearest cascade that covers w, blended into the next one at its edge; one loop, not nested calls (15 inlined PCF loops made ANGLE / D3D crawl)
+${casc(3, '1.3') + casc(2, '1.6') + casc(1, '1.9') + casc(0, '2.6')}float sunShadow(vec3 w, vec3 n) {
   if (uShd <= 0.0) return 1.0;
-  float k = 1.0 - clamp(dot(n, uSunDir), 0.0, 1.0), s = 0.0, f = 1.0; vec3 o = n * (1.1 + 2.4 * k) + uSunDir;
-  for (int c = 0; c < 4; c++) {
-    mat4 M = c == 0 ? uShM0 : c == 1 ? uShM1 : c == 2 ? uShM2 : uShM3; vec3 p = (M * vec4(w + o * uShT[c], 1.0)).xyz; vec2 e = abs(p.xy - 0.5);
-    float a = smoothstep(0.43, 0.49, max(e.x, e.y)); if (a >= 1.0) continue;
-    s += f * (1.0 - a) * shPcfC(c, p, SH_R[c]); f *= a; if (f <= 0.0) break;
-  }
-  return mix(1.0, s + f, uShd);
+  float k = 1.0 - clamp(dot(n, uSunDir), 0.0, 1.0);
+  return mix(1.0, shC0(w, n * (1.1 + 2.4 * k) + uSunDir), uShd);
 }
 ` + LIGHT_GLSL;
 
@@ -77,7 +67,7 @@ export class SunShadows {
   }
   pass(renderer, C, cx, cy, cz, R, dir) {
     const c = C.cam, D = R * 1.2 + 260, t = 2 * R / this.size;
-    c.left = c.bottom = -R; c.right = c.top = R; const m = 40 + 0.1 * R, sy = Math.max(dir.y, 0.1); c.near = Math.max(1, D - (60 + m) / sy); c.far = D + m / sy;   // only the band from m under to 60 m + m over the centre's ground casts or receives: a 16 m map does not draw every cell its sun line crosses c.position.copy(dir); c.lookAt(0, 0, 0); c.updateMatrixWorld();
+    c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = 2 * D; c.position.copy(dir); c.lookAt(0, 0, 0); c.updateMatrixWorld();
     _x.setFromMatrixColumn(c.matrixWorld, 0); _y.setFromMatrixColumn(c.matrixWorld, 1); _v.set(cx, cy, cz);
     const a = _v.dot(_x), b = _v.dot(_y); _v.addScaledVector(_x, Math.round(a / t) * t - a).addScaledVector(_y, Math.round(b / t) * t - b);   // whole texels: edges do not swim while moving
     c.position.copy(_v).addScaledVector(dir, D); c.updateMatrixWorld(); c.updateProjectionMatrix();
@@ -97,9 +87,8 @@ export class SunShadows {
         const C = this.maps[i], R = Math.min(RAD[3], RAD[i] * grow), k = i < 2 ? R * 0.6 : 0; C.age += dt; C.nx = x + _f.x * k; C.nz = z + _f.z * k; C.nR = R;
         return !EVERY[i] || R !== C.R || Math.hypot(C.nx - C.x, C.nz - C.z) >= EVERY[i] || C.dir.dot(dir) <= 0.999995 || C.age >= i - 1.5;
       }), one = due.length > 2 ? due.slice(2).reduce((a, b) => this.maps[a].age >= this.maps[b].age ? a : b) : 1;
-      this.odd = !this.odd;   // one map per frame (each pass draws whole 256 m cells, ~0.7 M triangles): the near map on even frames, the one most due on odd ones
       for (const i of due) {
-        const C = this.maps[i], { nx: cx, nz: cz, nR: R } = C; if (C.age < 1e8 && (i ? i !== one || !this.odd : this.odd)) continue;   // never drawn: now
+        const C = this.maps[i], { nx: cx, nz: cz, nR: R } = C; if (i && i !== one && C.age < 1e8) continue;   // never drawn: now
         C.x = cx; C.z = cz; C.R = R; C.age = 0; C.dir.copy(dir); SH.uShT.value.setComponent(i, this.pass(renderer, C, cx, this.ground(cx, cz), cz, R, dir));
       }
     }
