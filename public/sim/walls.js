@@ -6,11 +6,13 @@
 // over a wall keep working, and anything lower than `low` over the feet (kerbs, parapets, stair and stand risers) is left to Ground.at.
 //   solid: { hits(x, z, h, hw, hl, y0, y1) } · dims() -> [halfWidth, halfLength] · o: { low, head }
 export const BAND = { low: 1, head: 1.6 };
+/** ground callback -> the same plus the roofs (Solid.roof) at or under the feet */
+export const withRoofs = (ground, solid) => (x, z, y, h) => { const g = ground(x, z, y, h), r = Number.isFinite(y) ? solid.roof(x, z, y + 0.6) : 0; return r > (g.y ?? g) + 0.5 ? { y: r, blocked: false, ceil: Infinity, layer: 'roof' } : g; };
 export function withWalls(ground, solid, dims, o = BAND) {
   return (x, z, y, h = 0) => {
     const g = ground(x, z, y, h); if (g == null || g.blocked) return g;
-    const fy = g.y ?? g, [hw, hl] = dims();
-    if (solid.hits(x, z, h, hw, hl, fy + o.low, fy + o.head)) return { ...(typeof g === 'object' ? g : { y: g }), blocked: true, layer: 'building' };
+    const gy = g.y ?? g, up = o.air && Number.isFinite(y) && y > gy + 0.05, fy = up ? y : gy, low = up || o.air && g.layer === 'roof' ? 0.6 : o.low, [hw, hl] = dims();   // air (the walker): jumping or falling, the band is at the feet, not down on the ground; there and on a roof whatever is too high to step on (withRoofs) blocks
+    if (solid.hits(x, z, h, hw, hl, fy + low, fy + o.head)) return { ...(typeof g === 'object' ? g : { y: g }), blocked: true, layer: 'building' };
     return g;
   };
 }

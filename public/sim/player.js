@@ -23,13 +23,13 @@ export class Player {
     const r = this.move(-Math.sin(dir) * this.v * dt + (sh?.vx || 0) * dt, -Math.cos(dir) * this.v * dt + (sh?.vz || 0) * dt);
     if (sh) { sh.t += dt; const f = Math.exp(-5 * dt); sh.vx *= f; sh.vz *= f; if (sh.t > 0.75) this.act = null; }
     else if (this.hitWall > 0.9 && v0 > 3.4 && !this.air) { this.act = { k: 'stumble', t: 0, vx: 0, vz: 0 }; this.v *= 0.35; }   // ran square into a wall: stumbles back
-    const g = r?.blocked ? this.y : r?.y ?? r; this.gy = g; this.ceil = r?.ceil ?? Infinity;
+    const g = this.floor(r); this.gy = g; this.ceil = r?.ceil ?? Infinity;
     if (!this.air && g < this.y - 0.6) { this.air = true; this.vy = 0; this.top = this.y; }   // walked off an edge (cut, deck end): fall
     if (i.jump && !this.air && this.pre <= 0 && !sh) this.pre = 0.12;   // anticipation: crouch first, then push off
     if (this.pre > 0) { this.cr += (0.24 - this.cr) * (1 - Math.exp(-30 * dt)); if ((this.pre -= dt) <= 0 && !this.air) { this.vy = p.jumpSpeed; this.air = true; this.top = this.y; } }
     else this.cr *= Math.exp(-9 * dt);   // landing absorbs, then recovers
     if (this.air) {
-      this.vy -= p.gravity * dt; this.y += this.vy * dt; this.top = Math.max(this.top, this.y); this.fall = this.vy < 0 ? (this.fall || 0) + dt : 0;
+      this.vy -= p.gravity * dt; this.y += this.vy * dt; if (this.vy > 0 && this.y + 1.8 > this.ceil) { this.y = Math.max(g, this.ceil - 1.8); this.vy = 0; } this.top = Math.max(this.top, this.y); this.fall = this.vy < 0 ? (this.fall || 0) + dt : 0;
       if (this.y <= g) {   // landing: the knees absorb it; from high up a roll when moving, else flat on the face, then gets up
         const drop = this.top - g; this.cr = Math.min(0.3, Math.max(this.cr, -this.vy * 0.04)); this.y = g; this.vy = 0; this.air = false; this.fall = 0;
         if (drop > 3.2) this.act = this.v > 3.5 ? { k: 'roll', t: 0 } : { k: 'lie', t: 0, face: 1 };
@@ -58,10 +58,12 @@ export class Player {
     if (r?.blocked) {
       let free = false;
       for (const a of SLIDE) { const c = Math.cos(a), s = Math.sin(a), x = qx + (dx * c - dz * s) * c, z = qz + (dx * s + dz * c) * c, g = this.ground(x, z, this.y); if (!g?.blocked) { this.x = x; this.z = z; r = g; free = true; this.hitWall = Math.abs(a) / 1.4; break; } }
-      if (!free) { this.hitWall = 1; if (!this.ground(qx, qz, this.y)?.blocked) { this.x = qx; this.z = qz; this.v = 0; } }
+      if (!free) { this.hitWall = 1; const g = this.ground(qx, qz, this.y); if (!g?.blocked) { this.x = qx; this.z = qz; this.v = 0; r = g; } }
     }
     return r;
   }
+  /** the floor at ground result r, also inside a wall (staying at the jump height there would be climbing it) */
+  floor(r) { const y = r?.y ?? r; return r?.blocked && y > this.y ? this.y : y; }
   /** thrown by a vehicle / blast: ballistic (vx, vy, vz m/s), lands flat (on the face when thrown forwards), then gets up */
   knock(vx, vy, vz) {
     if (this.act?.k === 'knock') return;
@@ -76,12 +78,12 @@ export class Player {
     a.t += dt; this.cr *= Math.exp(-9 * dt); this.spin = 0;
     if (a.k === 'knock') {
       a.vy -= p.gravity * dt; const r = this.move(a.vx * dt, a.vz * dt); if (this.hitWall) { a.vx *= -0.2; a.vz *= -0.2; }
-      const g = r?.blocked ? this.gy : r?.y ?? r; this.gy = g; this.y += a.vy * dt;
+      const g = this.floor(r); this.gy = g; this.y += a.vy * dt;
       if (this.y <= g && a.vy < 0) { this.y = g; this.air = false; this.act = { k: 'lie', t: 0, face: a.face }; }
     } else {
       if (a.k === 'roll') { this.v = Math.max(1.5, this.v - 5 * dt); this.ph += this.v * dt * 2; if (a.t > 0.95) this.act = null; }
       else { this.v = 0; if (a.k === 'lie' && a.t > 0.8) this.act = { k: 'getup', t: 0, face: a.face }; else if (a.k === 'getup' && a.t > 1.5) this.act = null; }
-      const r = this.move(-Math.sin(this.h) * this.v * dt, -Math.cos(this.h) * this.v * dt), g = r?.blocked ? this.y : r?.y ?? r;
+      const r = this.move(-Math.sin(this.h) * this.v * dt, -Math.cos(this.h) * this.v * dt), g = this.floor(r);
       this.gy = g; this.ceil = r?.ceil ?? Infinity;
       if (g < this.y - 0.6) { this.air = true; this.vy = 0; this.top = this.y; this.act = null; } else this.y = g;   // rolled off an edge: falls again
     }

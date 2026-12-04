@@ -32,9 +32,12 @@ export class Pause {
         <button data-a="help" aria-expanded="false">Controles</button>
         <button data-a="how">Cómo jugar</button>
         <div class="v2p-row"><span>Idioma</span></div>
+        <label>Tu nombre <input data-a="name" maxlength="16" autocomplete="off" spellcheck="false"></label>
         <label>Calidad <select data-a="q">${opts}</select></label>
         <label>Sensibilidad del ratón <input data-a="sens" type="range" min="0.0005" max="0.006" step="0.0001" value="${M.sensitivity}"></label>
+        <label>Personas y coches <input data-a="dens" type="range" min="0" max="100" step="5"><output></output></label>
         <label class="v2p-chk"><input data-a="inv" type="checkbox"${M.invertY ? ' checked' : ''}> Invertir eje Y</label>
+        <label class="v2p-chk"><input data-a="freeze" type="checkbox"${store('v2.freeze') === '1' ? ' checked' : ''}> Congelar hora</label>
         <label class="v2p-off">Volumen (reservado) <input type="range" disabled value="80"></label>
       </div>
       <div class="v2p-help" hidden>
@@ -55,8 +58,12 @@ export class Pause {
     $('map').onclick = () => this.onMap?.();   // set by ui/radar.js (no radar data: the button does nothing)
     el.onclick = e => { if (e.target === el) this.resume(); };   // clicking the game behind the menu also resumes
     $('help').onclick = () => { const h = el.querySelector('.v2p-help'); h.hidden = !h.hidden; $('help').setAttribute('aria-expanded', String(!h.hidden)); };
+    $('name').value = store('v2.name') || ''; $('name').onkeydown = e => e.stopPropagation(); $('name').onchange = e => this.onName?.(e.target.value);   // shown to the other players (net/net.js); typing is not driving
     $('q').onchange = e => { store('v2.q', e.target.value); const u = new URL(location.href); u.searchParams.delete('q'); location.href = u; };   // presets are read at boot
     $('sens').oninput = e => { M.sensitivity = +e.target.value; store('v2.sens', e.target.value); };
+    const dn = $('dens'), pct = store('v2.density'); dn.value = pct ?? 75; dn.nextSibling.value = dn.value + ' %';   // 75 % = the preset's own numbers
+    dn.oninput = () => { dn.nextSibling.value = dn.value + ' %'; store('v2.density', dn.value); this.onDensity?.(this.density); };
+    $('freeze').onchange = e => { store('v2.freeze', e.target.checked ? '1' : '0'); this.onFreeze?.(e.target.checked); };   // boot.js stops the game clock (T still jumps it)
     $('inv').onchange = e => { M.invertY = e.target.checked; store('v2.invertY', e.target.checked ? '1' : '0'); };
 
     canvas.addEventListener('click', () => { if (!this.locked) this.resume(); });
@@ -68,16 +75,35 @@ export class Pause {
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
     onAction('pause', () => { if (performance.now() - this.lostAt < 400) return; this.paused ? this.resume() : this.pause(); });
   }
+  get frozen() { return store('v2.freeze') === '1'; }
+  /** people and vehicles, 1 = the preset's numbers (75 % of the slider) */
+  get density() { return this.el.querySelector('[data-a="dens"]').value / 75; }
   /** Events panel (events/events.js): one switch per event of the current map, off by default, applied live */
+  evBox() {
+    let box = this.el.querySelector('.v2p-ev'); if (box) return box;
+    box = document.createElement('details'); box.className = 'v2p-ev'; box.innerHTML = '<summary>Eventos</summary>'; translate(box);
+    this.el.querySelector('.v2p-main').insertBefore(box, this.el.querySelector('.v2p-off')); return box;
+  }
   eventsPanel(ev) {
     if (!ev.list.length) return;
-    const box = document.createElement('details'); box.className = 'v2p-ev'; box.innerHTML = '<summary>Eventos</summary>'; translate(box);
+    const box = this.evBox();
     for (const e of ev.list) {
       const l = document.createElement('label'), c = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !!ev.on[e.id] });
       c.dataset.event = e.id; c.onchange = () => ev.set(e.id, c.checked);
       l.append(c, ' ' + e.name); l.title = e.place.name + ' · ' + e.generates.join(', '); l.className = 'v2p-chk'; box.append(l);
     }
-    this.el.querySelector('.v2p-main').insertBefore(box, this.el.querySelector('.v2p-off'));
+  }
+  /** names of the businesses (ui/shops.js): one switch */
+  shopsPanel(s) {
+    const l = document.createElement('label'), c = Object.assign(document.createElement('input'), { type: 'checkbox', checked: s.on });
+    c.onchange = () => s.set(c.checked); l.className = 'v2p-chk'; l.append(c, ' Rótulos de comercios'); this.evBox().append(translate(l));
+  }
+  /** the street race (events/race.js): its switch and a button that takes the player's car to the start */
+  racePanel(r) {
+    const box = this.evBox(), l = document.createElement('label'), c = Object.assign(document.createElement('input'), { type: 'checkbox', checked: r.on }), b = document.createElement('button');
+    c.onchange = () => r.set(c.checked); l.className = 'v2p-chk'; l.append(c, ' ' + r.name);
+    b.textContent = 'Ir a la salida'; b.onclick = () => { c.checked = true; r.set(true); this.resume(); r.goStart(); };
+    box.append(l, translate(b));
   }
   /** bare: frozen without the menu (ui/tutorial.js shows its own screen) */
   pause(bare) { if (this.paused && !bare) return; this.paused = true; this.el.hidden = !!bare; this.hint.hidden = true; if (document.pointerLockElement) document.exitPointerLock(); if (!bare) this.el.querySelector('.v2p-go').focus(); }

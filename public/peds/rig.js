@@ -5,7 +5,7 @@
 // Model frame: y up, facing +z, left = +x, feet at y = 0. Rotations (about x): + bends the torso forward, - swings a thigh / arm forward,
 // + bends a knee, - bends an elbow, + points the toes down; about z: + moves a left limb outwards (- a right one).
 // Pose = Float32Array: 17 local quaternions (x, y, z, w) + hips offset (3). The player draws it with THREE.SkinnedMesh; the crowd writes the
-// bone matrices of every near person into one float texture read by makeSkinMaterial (instanced skinning: one draw call for all of them).
+// bone matrices of every near person into one float texture read by makeSkinMaterial (instanced skinning).
 import * as THREE from 'three';
 import { dims, buildPed, jointsOf } from './pedmesh.js';
 import { sunLit } from '../render/shadow.js';
@@ -235,18 +235,17 @@ export function boneTexture(cap) {
   const t = new THREE.DataTexture(new Float32Array(SLOTS * 4 * 4 * cap), SLOTS * 4, cap, THREE.RGBAFormat, THREE.FloatType);
   t.needsUpdate = true; return t;
 }
-/** unlit vertex-colour material skinned from a bone texture per gl_InstanceID; aSel / aModel pick the outfit, instance colour x aPaint repaints the top */
+/** unlit vertex-colour material skinned from a bone texture (aRow: row of the instance), instance colour x aPaint repaints the top */
 export function makeSkinMaterial(tex) {
   const m = new THREE.MeshBasicMaterial({ vertexColors: true });
-  m.defaultAttributeValues = { aSel: [0], aModel: [0] };
+  m.defaultAttributeValues = { aRow: [0] };
   m.customProgramCacheKey = () => 'pedskin';
   m.onBeforeCompile = s => {
     s.uniforms.uBones = { value: tex };
-    s.vertexShader = `uniform highp sampler2D uBones; attribute vec4 skinIndex; attribute vec4 skinWeight; attribute float aPaint; attribute float aModel; attribute float aSel;
-mat4 boneM(float b) { int x = int(b + 0.5) * 4, y = gl_InstanceID; return mat4(texelFetch(uBones, ivec2(x, y), 0), texelFetch(uBones, ivec2(x + 1, y), 0), texelFetch(uBones, ivec2(x + 2, y), 0), texelFetch(uBones, ivec2(x + 3, y), 0)); }
+    s.vertexShader = `uniform highp sampler2D uBones; attribute vec4 skinIndex; attribute vec4 skinWeight; attribute float aPaint; attribute float aRow;
+mat4 boneM(float b) { int x = int(b + 0.5) * 4, y = int(aRow + 0.5); return mat4(texelFetch(uBones, ivec2(x, y), 0), texelFetch(uBones, ivec2(x + 1, y), 0), texelFetch(uBones, ivec2(x + 2, y), 0), texelFetch(uBones, ivec2(x + 3, y), 0)); }
 ` + s.vertexShader.replace('#include <begin_vertex>', `vec4 p0 = vec4(position, 1.0);
-vec3 transformed = (skinWeight.x * (boneM(skinIndex.x) * p0) + skinWeight.y * (boneM(skinIndex.y) * p0) + skinWeight.z * (boneM(skinIndex.z) * p0) + skinWeight.w * (boneM(skinIndex.w) * p0)).xyz;
-if (aSel > 0.5 && abs(aSel - 1.0 - aModel) > 0.5) transformed = vec3(0.0);   // other outfits collapse to a point`).replace('#include <color_vertex>', `vColor = color;
+vec3 transformed = (skinWeight.x * (boneM(skinIndex.x) * p0) + skinWeight.y * (boneM(skinIndex.y) * p0) + skinWeight.z * (boneM(skinIndex.z) * p0) + skinWeight.w * (boneM(skinIndex.w) * p0)).xyz;`).replace('#include <color_vertex>', `vColor = color;
 #ifdef USE_INSTANCING_COLOR
   if (aPaint > 0.0) vColor = instanceColor * aPaint;
 #endif`);

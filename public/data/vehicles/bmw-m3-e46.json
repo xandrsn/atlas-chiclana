@@ -1,0 +1,88 @@
+{
+ "id": "bmw-m3-e46",
+ "make": "BMW",
+ "model": "M3 (E46)",
+ "archetype": "deportivo",
+ "era": [
+  2000,
+  2006
+ ],
+ "kind": "car",
+ "seats": 4,
+ "spawnWeight": 0,
+ "dims": {
+  "length": 4.492,
+  "width": 1.78,
+  "height": 1.37,
+  "wheelbase": 2.731,
+  "track": 1.508,
+  "wheelRadius": 0.32,
+  "wheelWidth": 0.225,
+  "groundClearance": 0.12
+ },
+ "body": {
+  "belt": 0.9,
+  "noseH": 0.7,
+  "tailH": 0.92,
+  "hood": 1.2,
+  "deck": 0.55,
+  "wsRake": 0.75,
+  "rearRake": 0.55,
+  "tumble": 0.17,
+  "windows": {
+   "from": 0.1,
+   "to": 0.93,
+   "panes": 1
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "rearCurve": 0.9,
+  "crown": 0.02,
+  "flare": 0.05,
+  "boot": 0.45,
+  "lamp": {
+   "h": [
+    0.5,
+    0.92
+   ],
+   "w": 1.35
+  },
+  "tail": {
+   "h": [
+    0.5,
+    0.92
+   ],
+   "w": 1.1
+  }
+ },
+ "handling": {
+  "gears": 6,
+  "drive": "rwd",
+  "grip": 1.25,
+  "rearGrip": 1.05,
+  "driftFactor": 0.55,
+  "steerMaxDeg": 34,
+  "steerSpeedFalloff": 0.5,
+  "brakeDecel": 10,
+  "suspension": {
+   "stiffness": 45000,
+   "damping": 3800,
+   "travel": 0.12,
+   "rollFactor": 0.5
+  },
+  "mass": 1570,
+  "powerKW": 252,
+  "maxSpeedKmh": 250,
+  "accel0to100": 5.2,
+  "comHeight": 0.5
+ },
+ "palette": [
+  "#2b4f8f",
+  "#c9ccce",
+  "#1d1f22",
+  "#f1efe6",
+  "#3d5a3a",
+  "#b5121b"
+ ]
+}

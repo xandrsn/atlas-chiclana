@@ -55,6 +55,41 @@ export function wallGrid(P, I, S, res = 1, q = { qxz: 1, qy: 1, yOff: 0 }, G = n
 }
 
 export const BUCKET = 4;
+/** pure: n pieces (box(k) -> [x0, z0, x1, z1]) in a grid of BUCKET m: { bx, bz, nx, nz (origin and size), st: Uint32Array (bucket -> first
+ *  index in ix, CSR), ix: Uint32Array } */
+export function buckets(n, box) {
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (let k = 0; k < n; k++) { const b = box(k); x0 = Math.min(x0, b[0]); z0 = Math.min(z0, b[1]); x1 = Math.max(x1, b[2]); z1 = Math.max(z1, b[3]); }
+  const bx = Math.floor(x0 / BUCKET) * BUCKET, bz = Math.floor(z0 / BUCKET) * BUCKET, nx = Math.floor((x1 - bx) / BUCKET) + 1, nz = Math.floor((z1 - bz) / BUCKET) + 1, st = new Uint32Array(nx * nz + 1);
+  const range = (k, f) => { const b = box(k), u0 = Math.floor((b[0] - bx) / BUCKET), u1 = Math.floor((b[2] - bx) / BUCKET), v1 = Math.floor((b[3] - bz) / BUCKET); for (let v = Math.floor((b[1] - bz) / BUCKET); v <= v1; v++) for (let u = u0; u <= u1; u++) f(v * nx + u); };
+  for (let k = 0; k < n; k++) range(k, b => st[b + 1]++);
+  for (let b = 0; b < nx * nz; b++) st[b + 1] += st[b];
+  const fill = st.slice(0, -1), ix = new Uint32Array(st[nx * nz]);
+  for (let k = 0; k < n; k++) range(k, b => { ix[fill[b]++] = k; });
+  return { bx, bz, nx, nz, st, ix };
+}
+
+/**
+ * pure: roofs (and any other drawn, up-facing, non-terrain surface over ROOF_MIN m above the terrain) of a cell, exact: { t: Float32Array
+ * [ax, ay, az, bx, by, bz, cx, cy, cz] per triangle (cell-local x / z, may overhang the cell), ...buckets } or null.
+ * hm: the cell's N x N height grid over S m (terrain). Roofs are floors for the helicopter and for the walker.
+ */
+export const ROOF_MIN = 1.5;
+export function roofTris(P, I, q, S, hm, N) {
+  const kx = 1 / q.qxz, ky = 1 / q.qy, yo = q.yOff || 0, C = q.col, st = S / (N - 1), T = [];
+  const gy = (x, z) => hm[Math.max(0, Math.min(N - 1, Math.round(z / st))) * N + Math.max(0, Math.min(N - 1, Math.round(x / st)))];
+  for (let t = 0; t < I.length; t += 3) {
+    const k = C ? C[I[t] * 4 + 3] >> 4 : 0; if (k >= 1 && k <= 7) continue;   // terrain
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ax = P[a] * kx, ay = P[a + 1] * ky + yo, az = P[a + 2] * kx, bx = P[b] * kx, by = P[b + 1] * ky + yo, bz = P[b + 2] * kx, cx = P[c] * kx, cy = P[c + 1] * ky + yo, cz = P[c + 2] * kx;
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az, ny = uz * vx - ux * vz;
+    if (ny <= 0.35 * Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx) || Math.min(ay, by, cy) < gy((ax + bx + cx) / 3, (az + bz + cz) / 3) + ROOF_MIN) continue;
+    T.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+  }
+  if (!T.length) return null;
+  const t = new Float32Array(T);
+  return { t, ...buckets(t.length / 9, k => { const o = k * 9; return [Math.min(t[o], t[o + 3], t[o + 6]), Math.min(t[o + 2], t[o + 5], t[o + 8]), Math.max(t[o], t[o + 3], t[o + 6]), Math.max(t[o + 2], t[o + 5], t[o + 8])]; }) };
+}
+
 /** pure: the exact wall footprints of a cell (cell-local metres) as pieces <= 1 m: { s: Float32Array [x0, z0, x1, z1, lo, hi] per piece
  *  (its drawn face looks to the left of x0 -> x1: along (z0 - z1, x1 - x0)),
  *  bx, bz, nx, nz (bucket grid origin and size, BUCKET m), st: Uint32Array (bucket -> first index in ix, CSR), ix: Uint32Array }, or null */
@@ -70,16 +105,7 @@ export function wallSegs(P, I, q = { qxz: 1, qy: 1, yOff: 0 }) {
     }
   });
   if (!s.length) return null;
-  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-  for (let k = 0; k < s.length; k += 6) { x0 = Math.min(x0, s[k], s[k + 2]); x1 = Math.max(x1, s[k], s[k + 2]); z0 = Math.min(z0, s[k + 1], s[k + 3]); z1 = Math.max(z1, s[k + 1], s[k + 3]); }
-  const bx = Math.floor(x0 / BUCKET) * BUCKET, bz = Math.floor(z0 / BUCKET) * BUCKET, nx = Math.floor((x1 - bx) / BUCKET) + 1, nz = Math.floor((z1 - bz) / BUCKET) + 1;
-  const range = (k, f) => { const u0 = Math.floor((Math.min(s[k], s[k + 2]) - bx) / BUCKET), u1 = Math.floor((Math.max(s[k], s[k + 2]) - bx) / BUCKET), v0 = Math.floor((Math.min(s[k + 1], s[k + 3]) - bz) / BUCKET), v1 = Math.floor((Math.max(s[k + 1], s[k + 3]) - bz) / BUCKET); for (let v = v0; v <= v1; v++) for (let u = u0; u <= u1; u++) f(v * nx + u); };
-  const st = new Uint32Array(nx * nz + 1);
-  for (let k = 0; k < s.length; k += 6) range(k, b => st[b + 1]++);
-  for (let b = 0; b < nx * nz; b++) st[b + 1] += st[b];
-  const fill = st.slice(0, -1), ix = new Uint32Array(st[nx * nz]);
-  for (let k = 0; k < s.length; k += 6) range(k, b => { ix[fill[b]++] = k / 6; });
-  return { s: new Float32Array(s), bx, bz, nx, nz, st, ix };
+  return { s: new Float32Array(s), ...buckets(s.length / 6, k => { const o = k * 6; return [Math.min(s[o], s[o + 2]), Math.min(s[o + 1], s[o + 3]), Math.max(s[o], s[o + 2]), Math.max(s[o + 1], s[o + 3])]; }) };
 }
 
 /** does the segment (a0, b0)-(a1, b1) cross the rectangle |a| <= hw, |b| <= hl? (Liang-Barsky) */
@@ -94,7 +120,7 @@ function segBox(a0, b0, a1, b1, hw, hl) {
 
 export class Solid {
   /** cells: stream/cells.js (or a node loader) whose live cells carry walls = { top, bot, seg } (grid at `res` m, wallSegs) */
-  constructor(cells, res = 1) { this.cells = cells; this.res = res; this.n = Math.round(cells.S / res); }
+  constructor(cells, res = 1) { this.cells = cells; this.res = res; this.n = Math.round(cells.S / res); this.extra = new Set(); }   // extra: world-space pieces { s, ...buckets } (events/race.js fences)
   /** grid index of (x, z) in its cell and the cell's walls, or null (cell not live) */
   cell(x, z) {
     const S = this.cells.S, c = this.cells.byKey.get(Math.floor(x / S) + ',' + Math.floor(z / S)), w = c?.walls; if (!w) return null;
@@ -102,16 +128,36 @@ export class Solid {
   }
   /** camera: solid height = max(ground, wall top) */
   at(x, z) { const g0 = this.cells.heightAt(x, z), r = this.cell(x, z); return r ? Math.max(g0, r[0].top[r[1]]) : g0; }
+  /** highest roof at (x, z) that is not over top, 0 = none. roofTris of the 3 x 3 cells around (a roof may overhang its cell) */
+  roof(x, z, top = Infinity) {
+    const S = this.cells.S, i0 = Math.floor(x / S), j0 = Math.floor(z / S); let best = 0;
+    for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {
+      const r = this.cells.byKey.get(i + ',' + j)?.roof; if (!r) continue;
+      const lx = x - i * S, lz = z - j * S, u = Math.floor((lx - r.bx) / BUCKET), v = Math.floor((lz - r.bz) / BUCKET); if (u < 0 || v < 0 || u >= r.nx || v >= r.nz) continue;
+      const b = v * r.nx + u, t = r.t;
+      for (let e = r.st[b]; e < r.st[b + 1]; e++) {
+        const o = r.ix[e] * 9, bx = t[o + 3] - t[o], bz = t[o + 5] - t[o + 2], cx = t[o + 6] - t[o], cz = t[o + 8] - t[o + 2], px = lx - t[o], pz = lz - t[o + 2], d = bz * cx - bx * cz;
+        const f = (pz * cx - px * cz) / d, h = (px * bz - pz * bx) / d; if (f < -1e-3 || h < -1e-3 || f + h > 1.001) continue;
+        const y = t[o + 1] + (t[o + 4] - t[o + 1]) * f + (t[o + 7] - t[o + 1]) * h; if (y > best && y <= top) best = y;
+      }
+    }
+    return best;
+  }
   /** calls fn(s, k, ox, oz) for every wall piece k (s: its cell's pieces, ox/oz: that cell's origin) whose bucket meets the square
    *  (x, z) +- r, in the 3 x 3 cells around (a building's walls go with the cell it was baked in, and may overhang it). fn true: stop */
   near(x, z, r, fn) {
     const S = this.cells.S, i0 = Math.floor(x / S), j0 = Math.floor(z / S);
     for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {
       const g = this.cells.byKey.get(i + ',' + j)?.walls?.seg; if (!g) continue;
-      const ox = i * S, oz = j * S, lx = x - ox - g.bx, lz = z - oz - g.bz;
-      const u0 = Math.max(0, Math.floor((lx - r) / BUCKET)), u1 = Math.min(g.nx - 1, Math.floor((lx + r) / BUCKET)), v0 = Math.max(0, Math.floor((lz - r) / BUCKET)), v1 = Math.min(g.nz - 1, Math.floor((lz + r) / BUCKET));
-      for (let v = v0; v <= v1; v++) for (let u = u0; u <= u1; u++) { const b = v * g.nx + u; for (let e = g.st[b]; e < g.st[b + 1]; e++) if (fn(g.s, g.ix[e] * 6, ox, oz)) return true; }
+      if (this.scan(g, i * S, j * S, x, z, r, fn)) return true;
     }
+    for (const g of this.extra) if (this.scan(g, 0, 0, x, z, r, fn)) return true;
+    return false;
+  }
+  scan(g, ox, oz, x, z, r, fn) {
+    const lx = x - ox - g.bx, lz = z - oz - g.bz;
+    const u0 = Math.max(0, Math.floor((lx - r) / BUCKET)), u1 = Math.min(g.nx - 1, Math.floor((lx + r) / BUCKET)), v0 = Math.max(0, Math.floor((lz - r) / BUCKET)), v1 = Math.min(g.nz - 1, Math.floor((lz + r) / BUCKET));
+    for (let v = v0; v <= v1; v++) for (let u = u0; u <= u1; u++) { const b = v * g.nx + u; for (let e = g.st[b]; e < g.st[b + 1]; e++) if (fn(g.s, g.ix[e] * 6, ox, oz)) return true; }
     return false;
   }
   /** movers: does a wall whose [bottom, top] overlaps (y0, y1) cross the body rectangle (half width hw across, half length hl along

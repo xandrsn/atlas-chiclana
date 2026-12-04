@@ -1,6 +1,6 @@
 // Switchable events (data/events.json): each one is built on the client when switched on AND the player is near, disposed when off / far.
 // Draw cost per active event: 1 merged static mesh (everything: stages, stalls, awnings, bulbs, cars, fences; night glow + spinning wheel / carousels
-// in the vertex shader) + 2 for its own Crowd (peds/crowd.js: skinned near, lowpoly far) = 3. Switched off or far away: nothing exists (0 draw calls).
+// in the vertex shader) + its own Crowd (peds/crowd.js: one per outfit and LOD in view). Switched off or far away: nothing exists (0 draw calls).
 // Geometry is built by generators in small time slices (<= BUDGET ms per frame) so switching on never hitches.
 import * as THREE from 'three';
 import { Builder, rng, pick } from '../lowpoly.js';
@@ -39,7 +39,7 @@ export function validateCatalog(cat, maps) {
 
 // Unlit vertex-colour material with: aBone = kind + 10 * glow (kind 1 rigid wheel about uHub/uAx, 2 gondola hung at aPivot, 3 spins about the vertical through aPivot);
 // glow vertices ignore the day tint (uInv = 1 / tint, mixed in by uGlow = night)
-function makeMat() {
+export function makeMat() {
   const m = new THREE.MeshBasicMaterial({ vertexColors: true }), u = { uT: { value: 0 }, uGlow: { value: 0 }, uInv: { value: new V3(1, 1, 1) }, uHub: { value: new V3() }, uAx: { value: new V3(0, 0, 1) } };
   m.userData.u = u; m.customProgramCacheKey = () => 'events';
   m.onBeforeCompile = s => {
@@ -59,7 +59,7 @@ if (kd > 0.5) {
 }
 
 /** geometry kit: oriented boxes into one Builder, snapped to the ground */
-function kit(gy, seed, dry = () => true) {
+export function kit(gy, seed, dry = () => true) {
   const B = new Builder(), r = rng(seed), api = {
     B, r, gy,
     /** box from centre + half-vectors */
@@ -310,7 +310,7 @@ export class Events {
     const e = a.e, E = a.E, g = E.K.B.geometry({ rigged: true });
     const mat = makeMat(); if (E.hub) { mat.userData.u.uHub.value.copy(E.hub); mat.userData.u.uAx.value.copy(E.ax); }
     const m = a.mesh = new THREE.Mesh(g, mat); m.frustumCulled = false; m.name = 'event:' + e.id; this.scene.add(m);
-    // crowd: its own instance (2 draw calls); walks synthetic lanes of the event + the map's pavements inside the area
+    // crowd: its own instance; walks synthetic lanes of the event + the map's pavements inside the area
     const base = this.crowd?.data?.ways || [], ways = a.ways.slice();
     for (const w of base) if (Math.hypot(w[0] - e.x, w[1] - e.z) < e.area.r) ways.push(w);
     const pal = e.crowd.palette, db = { ...this.db, styles: this.db.styles.map(s => ({ ...s, top: { ...s.top, palette: pal } })) };
@@ -321,6 +321,6 @@ export class Events {
   drop(e, a) {
     a.cancelled = true; this.act.delete(e.id); if (a.zone) { const i = this.closed.indexOf(a.zone); if (i >= 0) this.closed.splice(i, 1); }
     if (a.mesh) { this.scene.remove(a.mesh); a.mesh.geometry.dispose(); a.mesh.material.dispose(); }
-    if (a.crowd) { for (const l of a.crowd.L) { this.scene.remove(l.im); l.im.geometry.dispose(); l.im.dispose(); } a.crowd.tex?.dispose?.(); a.crowd.mat.dispose(); a.crowd.smat.dispose(); }
+    if (a.crowd) { for (const L of a.crowd.L) for (const { im } of L.m) { this.scene.remove(im); im.geometry.dispose(); im.dispose(); } a.crowd.tex?.dispose?.(); a.crowd.mat.dispose(); a.crowd.smat.dispose(); }
   }
 }

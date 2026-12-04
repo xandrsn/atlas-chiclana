@@ -46,6 +46,36 @@ export class Debris {
     }
     return 1;
   }
+  /** the helicopter (x, z, skids at y, H tall, rotor radius R) moving along (dx, dz) at v: every standing tree / furniture under the rotor disc whose
+   *  height span meets the cabin's goes over, pushed out from the mast (rotor blades chop at any speed) -> how many fell */
+  sweep(x, z, y, H, R, dx, dz, v) {
+    const S = this.cells.S; let n = 0;
+    for (let i = Math.floor((x - R) / S); i <= Math.floor((x + R) / S); i++) for (let j = Math.floor((z - R) / S); j <= Math.floor((z + R) / S); j++) {
+      const c = this.cells.byKey.get(i + ',' + j); if (!c || c.st !== 'live' || !c.data) continue;
+      const M = this.index(c), D = c.dmg;
+      for (let a = Math.floor((x - R) / B); a <= Math.floor((x + R) / B); a++) for (let b = Math.floor((z - R) / B); b <= Math.floor((z + R) / B); b++) for (const it of M.get(a + ',' + b) || []) {
+        const [kind, id, px, pz, py, rad, hgt] = it, ox = px - x, oz = pz - z, d = Math.hypot(ox, oz);
+        if (it.gone || d > R + rad || py > y + H || py + hgt < y + 0.3 || (kind === 'tree' ? !c.tmesh || D?.trees.has(id) : D?.props.has(id))) continue;
+        const ux = d > 0.5 ? ox / d : dx, uz = d > 0.5 ? oz / d : dz;   // away from the mast; right under it: along the flight
+        if (this.knock(c, it, ux, uz, Math.max(6, Math.abs(v)))) n++;
+      }
+    }
+    return n;
+  }
+  /** race mode (events/race.js): standing trees and furniture within r of (x, z) just go (no fall). A tree whose mesh is not built yet
+   *  is hidden when it is (onTreeMesh); a reloaded cell brings them back, so the race calls this again */
+  clear(x, z, r) {
+    const S = this.cells.S;
+    for (let i = Math.floor((x - r) / S); i <= Math.floor((x + r) / S); i++) for (let j = Math.floor((z - r) / S); j <= Math.floor((z + r) / S); j++) {
+      const c = this.cells.byKey.get(i + ',' + j); if (!c || c.st !== 'live' || !c.data) continue;
+      const M = this.index(c), D = damageOf(c);
+      for (let a = Math.floor((x - r) / B); a <= Math.floor((x + r) / B); a++) for (let b = Math.floor((z - r) / B); b <= Math.floor((z + r) / B); b++) for (const it of M.get(a + ',' + b) || []) {
+        const [kind, id, px, pz, py, rad, hgt] = it; if (it.gone || Math.hypot(px - x, pz - z) > r) continue;
+        if (kind === 'tree') { if (!D.trees.has(id)) { D.trees.add(id); this.hideTree(c, id); } }
+        else if (!D.props.has(id)) { D.props.add(id); this.cut(c, px, py, pz, rad, hgt)?.dispose(); }
+      }
+    }
+  }
   /** fell item it of cell c along (dx, dz) at speed v -> share of speed kept (0: nothing to fell, e.g. props.json older than the mesh) */
   knock(c, it, dx, dz, v) {
     const [kind, id, x, z, y, , hgt, type] = it, d = c.data, S = this.cells.S;

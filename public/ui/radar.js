@@ -18,7 +18,7 @@ export function decodeRadar(buf) {
   return { x0: v.getFloat32(4, true), z0: v.getFloat32(8, true), px: v.getFloat32(12, true), W, H, G };
 }
 
-export async function makeRadar({ map, play, cam, pause, index, transit }) {
+export async function makeRadar({ map, play, cam, pause, index, transit, net, race }) {
   let R;
   try { R = decodeRadar(await (await fetch(`/data/parking/${map}.radar.bin`)).arrayBuffer()); } catch (e) { console.warn('[v2] sin radar:', e.message); return null; }
   const at = (x, z) => { const i = Math.floor((x - R.x0) / R.px), j = Math.floor((z - R.z0) / R.px); return i < 0 || j < 0 || i >= R.W || j >= R.H ? 255 : R.G[j * R.W + i]; };
@@ -33,12 +33,14 @@ export async function makeRadar({ map, play, cam, pause, index, transit }) {
     for (const s of P?.spots || []) if (s.ok !== false) o.push([s.x, s.z, 'heli', tr('Helicóptero')]);
     if (play.heli) o.push([play.heli.x, play.heli.z, 'heli', tr('Tu helicóptero')]);
     if (play.inKind !== 'car') o.push([play.vehicles[0].sim.x, play.vehicles[0].sim.z, 'car', tr('Tu coche')]);
+    for (const [x, z, name] of net?.seen || []) o.push([x, z, 'player', name]);
     return o;
   };
   const mark = (g, k, u, v, s = 1) => {
     g.lineWidth = 2 * s; g.strokeStyle = NAVY;
     if (k === 'place') { g.fillStyle = CREAM; g.fillRect(u - 3 * s, v - 3 * s, 6 * s, 6 * s); g.strokeRect(u - 3 * s, v - 3 * s, 6 * s, 6 * s); return; }
     if (k === 'car') { g.fillStyle = RED; g.fillRect(u - 4 * s, v - 3 * s, 8 * s, 6 * s); g.strokeRect(u - 4 * s, v - 3 * s, 8 * s, 6 * s); return; }
+    if (k === 'player') { g.beginPath(); g.arc(u, v, 4.5 * s, 0, 7); g.fillStyle = '#e85bd0'; g.fill(); g.stroke(); return; }
     const [bg, t] = { metro: ['#2a62b8', 'M'], rail: ['#2f8a5a', 'T'], heli: [GOLD, 'H'] }[k];
     g.beginPath(); g.arc(u, v, 6.5 * s, 0, 7); g.fillStyle = bg; g.fill(); g.stroke();
     g.fillStyle = k === 'heli' ? NAVY : CREAM; g.font = `900 ${9 * s}px Verdana, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, u, v + 0.5 * s);
@@ -46,6 +48,13 @@ export async function makeRadar({ map, play, cam, pause, index, transit }) {
   const arrow = (g, u, v, ang, s) => {   // you: gold arrowhead, ang = screen angle of the heading (0 = up)
     g.save(); g.translate(u, v); g.rotate(ang); g.beginPath(); g.moveTo(0, -9 * s); g.lineTo(6.5 * s, 7 * s); g.lineTo(0, 3.5 * s); g.lineTo(-6.5 * s, 7 * s); g.closePath();
     g.fillStyle = GOLD; g.fill(); g.lineWidth = 2 * s; g.strokeStyle = NAVY; g.stroke(); g.restore();
+  };
+  // the race course (events/race.js) while the race is on: navy-cased red line, start (checkered) and finish (gold) dots
+  const course = (g, scr, s, W, H) => {
+    if (!race?.on) return; const P = race.P, n = race.n, st = Math.max(1, Math.round(2 / s));
+    g.lineJoin = g.lineCap = 'round';
+    for (const [w, c] of [[6 * s, NAVY], [3 * s, RED]]) { g.beginPath(); for (let k = 0; k < n; k += st) { const [u, v] = scr(P[2 * k], P[2 * k + 1]); k ? g.lineTo(u, v) : g.moveTo(u, v); } g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
+    for (const [k, c] of [[0, CREAM], [n - 1, GOLD]]) { const [u, v] = scr(P[2 * k], P[2 * k + 1]); if (u < -9 || v < -9 || u > W + 9 || v > H + 9) continue; g.beginPath(); g.arc(u, v, 6 * s, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 2 * s; g.strokeStyle = NAVY; g.stroke(); }
   };
   const css = (el, s) => { el.style.cssText = s; return el; };
 
@@ -65,6 +74,7 @@ export async function makeRadar({ map, play, cam, pause, index, transit }) {
     }
     rg.putImageData(img, 0, 0);
     const scr = (x, z) => { const dx = x - f.x, dz = z - f.z; return [c + (dx * rx + dz * rz) / s, c - (dx * fx + dz * fz) / s]; };
+    rg.save(); rg.beginPath(); rg.arc(c, c, c, 0, 7); rg.clip(); course(rg, scr, 0.85, N, N); rg.restore();
     for (const [x, z, k] of marks.concat(live())) { const [u, v] = scr(x, z); if (Math.hypot(u - c, v - c) < c - 6) mark(rg, k, u, v, 0.85); }
     const hx = -Math.sin(f.h), hz = -Math.cos(f.h); arrow(rg, c, c, Math.atan2(hx * rx + hz * rz, hx * fx + hz * fz), 1);
     const na = Math.atan2(-rz, -fz);   // north (-z) on screen
@@ -78,7 +88,7 @@ export async function makeRadar({ map, play, cam, pause, index, transit }) {
   const bar = css(document.createElement('div'), `position:absolute;left:0;right:0;top:0;display:flex;gap:14px;align-items:center;padding:10px 16px;background:${NAVY};box-shadow:0 4px 0 ${RED}`);
   bar.innerHTML = `<b style="font:900 24px 'Arial Black',Impact,sans-serif;color:${GOLD};text-shadow:2px 2px 0 ${RED};text-transform:uppercase">Mapa</b>
     <span style="flex:1;opacity:.85">Rueda: zoom · arrastrar: mover · M o Esc: volver</span>
-    <span>■ sitio · <span style="color:#7fb0ff">M</span> metro · <span style="color:#8fd6a8">T</span> tren/tranvía · <span style="color:${GOLD}">H</span> helicóptero · <span style="color:${RED}">■</span> tu coche</span>
+    <span>■ sitio · <span style="color:#7fb0ff">M</span> metro · <span style="color:#8fd6a8">T</span> tren/tranvía · <span style="color:${GOLD}">H</span> helicóptero · <span style="color:${RED}">■</span> tu coche · <span style="color:#e85bd0">●</span> jugador · <span style="color:${RED}">━</span> carrera</span>
     <button style="font:inherit;color:${NAVY};background:${GOLD};border:2px solid ${CREAM};padding:6px 12px;cursor:pointer">Volver</button>`;
   ov.append(mc, bar); document.body.appendChild(translate(ov));
   const mg = mc.getContext('2d'), half = document.createElement('canvas'), hg = half.getContext('2d');
@@ -88,10 +98,10 @@ export async function makeRadar({ map, play, cam, pause, index, transit }) {
     const im = hg.createImageData(w, h), p = new Uint32Array(im.data.buffer), x0 = V.x - W / 2 * V.s, z0 = V.z - H / 2 * V.s;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) p[j * w + i] = LUT[at(x0 + (i * 2 + 1) * V.s, z0 + (j * 2 + 1) * V.s)];
     hg.putImageData(im, 0, 0); mg.imageSmoothingEnabled = false; mg.drawImage(half, 0, 0, w * 2, h * 2);
-    const scr = (x, z) => [(x - x0) / V.s, (z - z0) / V.s], all = marks.concat(live());
+    const scr = (x, z) => [(x - x0) / V.s, (z - z0) / V.s], all = marks.concat(live()); course(mg, scr, 1.2, W, H);
     for (const [x, z, k] of all) { const [u, v] = scr(x, z); if (u > -10 && v > -10 && u < W + 10 && v < H + 10) mark(mg, k, u, v, 1.2); }
     mg.font = '600 12px Verdana, sans-serif'; mg.textAlign = 'left'; mg.textBaseline = 'middle'; mg.lineWidth = 3; mg.strokeStyle = NAVY; mg.fillStyle = CREAM;
-    for (const [x, z, k, t] of all) { if (k !== 'place' && V.s > 3) continue; const [u, v] = scr(x, z); if (u > 0 && v > 0 && u < W && v < H) { mg.strokeText(t, u + 11, v); mg.fillText(t, u + 11, v); } }   // names: places always, the rest when zoomed in
+    for (const [x, z, k, t] of all) { if (k !== 'place' && k !== 'player' && V.s > 3) continue; const [u, v] = scr(x, z); if (u > 0 && v > 0 && u < W && v < H) { mg.strokeText(t, u + 11, v); mg.fillText(t, u + 11, v); } }   // names: places always, the rest when zoomed in
     const f = play.current, [u, v] = scr(f.x, f.z); arrow(mg, u, v, -f.h, 1.4);   // north up: screen angle of heading h (0 = north) is -h
     dirty = false;
   };

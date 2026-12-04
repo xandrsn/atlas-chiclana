@@ -22,11 +22,14 @@ export class Ground {
   /** cells: { S, byKey: Map('i,j' -> { i, j, hm, N, decks }) } (stream/cells.js or a node loader); levels: levels.json or null */
   constructor(cells, levels) {
     this.cells = cells; this.L = { surfaces: [], holes: [], solids: [], ...(levels || {}) }; this.B = new Map();
-    for (const kind of ['surfaces', 'holes', 'solids']) for (const r of this.L[kind]) {
-      const ex = Math.abs(r.u[0]) * r.hl + Math.abs(r.u[1]) * r.hw + 0.05, ez = Math.abs(r.u[1]) * r.hl + Math.abs(r.u[0]) * r.hw + 0.05;
-      for (let i = Math.floor((r.c[0] - ex) / GB); i <= Math.floor((r.c[0] + ex) / GB); i++) for (let j = Math.floor((r.c[1] - ez) / GB); j <= Math.floor((r.c[1] + ez) / GB); j++) {
-        const k = i + ',' + j; let b = this.B.get(k); if (!b) this.B.set(k, b = { surfaces: [], holes: [], solids: [] }); b[kind].push(r);
-      }
+    for (const kind of ['surfaces', 'holes', 'solids']) for (const r of this.L[kind]) this.put(kind, r);
+  }
+  /** bucket a level rect; del = take it out again (run-time rects: the race's stiles, events/race.js) */
+  put(kind, r, del = false) {
+    const ex = Math.abs(r.u[0]) * r.hl + Math.abs(r.u[1]) * r.hw + 0.05, ez = Math.abs(r.u[1]) * r.hl + Math.abs(r.u[0]) * r.hw + 0.05;
+    for (let i = Math.floor((r.c[0] - ex) / GB); i <= Math.floor((r.c[0] + ex) / GB); i++) for (let j = Math.floor((r.c[1] - ez) / GB); j <= Math.floor((r.c[1] + ez) / GB); j++) {
+      const k = i + ',' + j; let b = this.B.get(k); if (!b) this.B.set(k, b = { surfaces: [], holes: [], solids: [] });
+      if (!del) b[kind].push(r); else { const q = b[kind].indexOf(r); if (q >= 0) b[kind].splice(q, 1); }
     }
   }
   /** the level rects that may touch (x, z) */

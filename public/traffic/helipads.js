@@ -8,13 +8,13 @@ import { buildVehicle } from '../vehicles/carmesh.js';
 import { buildRotor } from '../vehicles/helimesh.js';
 import { hash } from './park_math.js';
 
-const CAP = 25, VIEW = 900;   // instances (the player's + 24 parked); parked helicopters are drawn within VIEW m
+const CAP = 57, VIEW = 900;   // instances (the player's + 24 parked + 32 of other players); parked helicopters are drawn within VIEW m
 
 export class Helipads {
   /** helis: heli specs (catalogue order); lots: data/parking lots [[x, z, r]] */
   constructor({ scene, mat, helis, lots }) {
     this.helis = helis;
-    this.body = new Fleet(scene, mat, helis.map(h => buildVehicle(h, 0)), CAP); this.rotor = new Fleet(scene, mat, helis.map(buildRotor), CAP); this.rec = [];
+    this.body = new Fleet(scene, mat, helis.map(h => buildVehicle(h, 0)), CAP); this.rotor = new Fleet(scene, mat, helis.map(buildRotor), CAP); this.rec = []; this.remote = [];   // remote: other players' (net/net.js)
     this.spots = (lots || []).filter(([x, z, r]) => r >= 8 && hash(Math.round(x) * 73 + Math.round(z) * 19) < 0.6).map(([x, z, r]) => {
       const u = hash(Math.round(x) * 31 + Math.round(z)), m = Math.min(helis.length - 1, Math.floor(u * helis.length)), pal = helis[m].palette;
       return { x, z, r, h: hash(Math.round(z) * 17 + 5) * 2 * Math.PI, m, col: new THREE.Color(pal[Math.floor(hash(Math.round(x) * 7 + Math.round(z) * 3) * pal.length)]), y: null, ok: null };
@@ -38,7 +38,7 @@ export class Helipads {
       if (s.ok == null) this.resolve(s, T, wallTop);
       if (s.ok && Math.hypot(s.x - away[0], s.z - away[1]) > 8) out.push([d, s]);
     }
-    this.shown = out.sort((a, b) => a[0] - b[0]).slice(0, CAP - 1).map(o => o[1]);
+    this.shown = out.sort((a, b) => a[0] - b[0]).slice(0, 24).map(o => o[1]);
     this.shown.forEach((s, k) => this.write(k + 1, s.x, s.y, s.z, s.h, 0, 0, s.h * 3, s.m, s.col, -1));
     this.rec.length = this.shown.length + 1;
   }
@@ -49,10 +49,11 @@ export class Helipads {
     if (i) return;
     body.begin(); rotor.begin();
     for (const r of this.rec) if (r) { body.add(r.m, r.M.elements, 0, r.col, r.brake, 0); rotor.add(r.m, r.R.elements, 0, r.col, -1, 0); }
+    for (const r of this.remote) { body.add(r.m, r.M.elements, 0, r.col, 0, 0); rotor.add(r.m, r.R.elements, 0, r.col, -1, 0); }
     body.end(); rotor.end();
   }
-  /** a parked helicopter within r of (x, z), or null */
-  near(x, z, r) { let best = null; for (const s of this.shown) { const d = Math.hypot(s.x - x, s.z - z); if (d < r) { r = d; best = s; } } return best; }
+  /** a parked helicopter within r of (x, z) (and 3 m of height y), or null */
+  near(x, z, r, y) { let best = null; for (const s of this.shown) { const d = Math.hypot(s.x - x, s.z - z); if (d < r && !(Math.abs(s.y - y) > 3)) { r = d; best = s; } } return best; }
   /** walkers / cars bump into the parked cabins (a disc; the tail boom is ignored) */
-  hit(x, z, r) { for (const s of this.shown) if (Math.hypot(s.x - x, s.z - z) < 2.2 + r) return true; return false; }
+  hit(x, z, r, y) { for (const s of this.shown) if (!(Math.abs(s.y - y) > 3) && Math.hypot(s.x - x, s.z - z) < 2.2 + r) return true; return false; }
 }

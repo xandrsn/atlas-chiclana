@@ -1,0 +1,87 @@
+{
+ "id": "nissan-350z",
+ "make": "Nissan",
+ "model": "350Z",
+ "archetype": "deportivo",
+ "era": [
+  2002,
+  2008
+ ],
+ "kind": "car",
+ "seats": 2,
+ "spawnWeight": 0,
+ "dims": {
+  "length": 4.315,
+  "width": 1.815,
+  "height": 1.315,
+  "wheelbase": 2.65,
+  "track": 1.54,
+  "wheelRadius": 0.33,
+  "wheelWidth": 0.235,
+  "groundClearance": 0.12
+ },
+ "body": {
+  "belt": 0.86,
+  "noseH": 0.64,
+  "tailH": 0.92,
+  "hood": 1.25,
+  "deck": 0.35,
+  "wsRake": 0.85,
+  "rearRake": 1.05,
+  "tumble": 0.2,
+  "windows": {
+   "from": 0.25,
+   "to": 0.95,
+   "panes": 1
+  }
+ },
+ "shape": {
+  "wsCurve": 0.9,
+  "rearCurve": 0.85,
+  "crown": 0.02,
+  "flare": 0.05,
+  "lamp": {
+   "h": [
+    0.45,
+    0.95
+   ],
+   "w": 1.25
+  },
+  "tail": {
+   "h": [
+    0.55,
+    0.95
+   ],
+   "w": 1.2
+  }
+ },
+ "handling": {
+  "gears": 6,
+  "drive": "rwd",
+  "grip": 1.25,
+  "rearGrip": 1.05,
+  "driftFactor": 0.6,
+  "steerMaxDeg": 34,
+  "steerSpeedFalloff": 0.5,
+  "brakeDecel": 10,
+  "suspension": {
+   "stiffness": 45000,
+   "damping": 3800,
+   "travel": 0.12,
+   "rollFactor": 0.5
+  },
+  "mass": 1430,
+  "powerKW": 206,
+  "maxSpeedKmh": 250,
+  "accel0to100": 5.9,
+  "comHeight": 0.48
+ },
+ "palette": [
+  "#e8a21a",
+  "#c9ccce",
+  "#1d1f22",
+  "#9e1a1f",
+  "#f1efe6",
+  "#2a4a7a"
+ ]
+}

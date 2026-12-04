@@ -41,14 +41,14 @@ export class Cells {
   }
   apply(c) {
     if (c.st !== 'ready') return;
-    const S = this.S, d = c.data, r = Math.hypot(S / 2, S / 2, (d.y1 - d.y0) / 2 + 30) * Math.max(d.qxz, d.qy);   // int16 positions: local units are 1/q m
+    const S = this.S, d = c.data, r = Math.hypot(S / 2, S / 2, (d.y1 - d.y0) / 2 + 30) * Math.min(d.qxz, d.qy);   // int16 positions: local units are 1/q m; three scales the radius by the largest axis scale (1 / min q)
     c.meshes = d.lod.map(L => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(L.pos, 3)); g.setAttribute('dcol', new THREE.BufferAttribute(L.col, 4, true)); g.setAttribute('ncol', new THREE.BufferAttribute(L.ncol, 4, true)); g.setIndex(new THREE.BufferAttribute(L.idx, 1));
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(S / 2 * d.qxz, ((d.y0 + d.y1) / 2 - d.yOff) * d.qy, S / 2 * d.qxz), r);   // known from the bake: no computeBoundingSphere() pass
       const m = new THREE.Mesh(g, this.mats.world); m.position.set(c.i * S, d.yOff, c.j * S); m.scale.set(1 / d.qxz, 1 / d.qy, 1 / d.qxz); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.scene.add(m); return m;
     });
-    c.hm = d.hm; c.N = d.N; c.decks = d.decks; c.walls = d.walls; c.st = 'live'; this.show(c); this.count();
+    c.hm = d.hm; c.N = d.N; c.decks = d.decks; c.walls = d.walls; c.roof = d.roof; c.st = 'live'; this.show(c); this.count();
   }
   show(c) {
     const on = c.want >= 0; c.meshes[0].visible = on && c.want === 0; c.meshes[1].visible = on && c.want === 1;
@@ -62,7 +62,7 @@ export class Cells {
     const c = this.byFile.get(m.id); if (!c) return; c.treeReq = false; if (c.st !== 'live' || c.tmesh) return;
     const d = c.data, S = this.S, g = new THREE.BufferGeometry(), t = m.treeMesh;
     g.setAttribute('position', new THREE.BufferAttribute(t.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(t.col, 4, true));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(S / 2 * d.qxz, ((t.y0 + t.y1) / 2 - d.yOff) * d.qy, S / 2 * d.qxz), Math.hypot(S / 2 + 8, S / 2 + 8, (t.y1 - t.y0) / 2) * Math.max(d.qxz, d.qy));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(S / 2 * d.qxz, ((t.y0 + t.y1) / 2 - d.yOff) * d.qy, S / 2 * d.qxz), Math.hypot(S / 2 + 8, S / 2 + 8, (t.y1 - t.y0) / 2) * Math.min(d.qxz, d.qy));
     const mesh = new THREE.Mesh(g, this.mats.tree); mesh.renderOrder = 1; /* its ground shadows blend over the world mesh */ mesh.position.set(c.i * S, d.yOff, c.j * S); mesh.scale.set(1 / d.qxz, 1 / d.qy, 1 / d.qxz); mesh.matrixAutoUpdate = false; mesh.updateMatrix();
     this.scene.add(mesh); c.tmesh = mesh; this.onTreeMesh?.(c); this.show(c); this.count();
   }
@@ -73,7 +73,7 @@ export class Cells {
       for (const m of c.meshes) { this.scene.remove(m); m.geometry.dispose(); }
       if (c.tmesh) this.dropTrees(c);
       this.onEvict?.(c); c.dmg = c.knock = null;   // damage is per resident cell: a reloaded cell stands up again (render/debris.js)
-      c.meshes = null; c.data = null; c.hm = null; c.walls = null; c.st = 'none'; this.stats.evicted++;
+      c.meshes = null; c.data = null; c.hm = null; c.walls = c.roof = null; c.st = 'none'; this.stats.evicted++;
     });
     this.count();
   }

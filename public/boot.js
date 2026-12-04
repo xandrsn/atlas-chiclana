@@ -10,7 +10,7 @@ import { onKey, onAction, setControls } from './input/keys.js';
 import { makePlay } from './sim/play.js';
 import { vehicleName } from './sim/vehicles.js';
 import { Pause, frameClock } from './ui/pause.js';
-import { Perf } from './ui/perf.js';
+import { Perf, nextScale } from './ui/perf.js';
 import { showLoading, setProgress, hideLoading } from './ui/loading.js';
 import { mapPicker } from './ui/mappick.js';
 import { t, translate, onLang } from './ui/i18n.js';
@@ -19,6 +19,9 @@ import { makeTransit, spawnFor } from './ui/transit.js';
 import { Crowd } from './peds/crowd.js';
 import { withWalls } from './sim/walls.js';
 import { Events } from './events/events.js';
+import { Race } from './events/race.js';
+import { ShopLabels } from './ui/shops.js';
+import { Net } from './net/net.js';
 
 THREE.ColorManagement.enabled = false;   // vertex colours are authored as display (sRGB) bytes and go straight to the screen
 const qs = new URLSearchParams(location.search), $ = id => document.getElementById(id);
@@ -38,7 +41,7 @@ const levels = await get(base + 'levels.json').catch(() => null);   // footbridg
 const transit = await get('/data/transit.json').catch(() => null);   // metro / Cercanías / tranvía (scripts/transit_data.mjs, ui/transit.js); none = no transport screens
 
 const canvas = $('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.antialias, powerPreference: 'high-performance' });
-renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setPixelRatio(Math.min(devicePixelRatio, Q.maxPixelRatio) * Q.pixelRatio);
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace; const pixels = () => Math.min(devicePixelRatio, Q.maxPixelRatio) * Q.pixelRatio; renderer.setPixelRatio(pixels());
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(cfg.camera.fov, 1, 0.5, Q.drawDist * 1.02);
 const resize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
 
@@ -72,9 +75,10 @@ get(base + 'props.json').then(p => play.debris.setProps(p)).catch(() => {});   /
 // ambient pedestrians (peds/crowd.js) on data/peds/<map>.json (scripts/peds_data.mjs), walking on the walker's own ground + walls; loaded in the background
 const pedsDb = await get('/data/peds.json'), crowd = new Crowd({ scene, db: pedsDb, data: null, walk: withWalls(groundFn(cells.ground, FOOT), play.solid, () => [0.25, 0.25]), Q });
 get(`/data/peds/${mapId}.json`).then(d => crowd.setData(d)).catch(() => {});   // no file: nobody walks
-// switchable events (data/events.json, events/events.js): all off by default; the pause menu has the switches. Built live, 3 draw calls each while active.
+// switchable events (data/events.json, events/events.js): all off by default; the pause menu has the switches. Built live.
 const events = new Events({ scene, cat: await get('/data/events.json').catch(() => ({ events: [] })), map: mapId, origin: maps.maps[mapId].origin, cells, db: pedsDb, walk: crowd.walk, Q, closed: play.ambient.closed, get, crowd });
 pause.eventsPanel(events);
+pause.onDensity = f => { play.ambient.setDensity(f); crowd.setDensity(f); }; pause.onDensity(pause.density);
 const spawnOnFoot = () => { play.spawn(); if (S.foot) { play.player.place(S.foot.x, S.foot.z, S.foot.h); play.cam.reset(S.foot.h); } };   // S.foot: exact spawn (data/zones) puts the player by the door, the car stays parked
 spawnOnFoot();
 
@@ -87,18 +91,27 @@ const autopilot = () => {   // benchmark driver: laps the slice through the wayp
 };
 const flyPos = d => { const L = loop.length, seg = 1300; d %= seg * L; const k = Math.floor(d / seg), t = d / seg - k, [ax, az] = loop[k], [bx, bz] = loop[(k + 1) % L]; return [ax + (bx - ax) * t, az + (bz - az) * t]; };
 onAction('camera', () => { mode = mode === 'car' ? 'fly' : 'car'; });
+const rate0 = time.rate; pause.onFreeze = f => { time.rate = f ? 0 : rate0; }; pause.onFreeze(pause.frozen);   // "Congelar hora" (pause menu)
 onKey('KeyT', () => time.skip(1));   // jump the game clock one hour
 let clockTxt = '', vehTxt = ''; onLang(() => { clockTxt = ''; });
 
 const step = fixedStep(cfg.physicsHz);
 let ready = false, focus = play.player, pending = null;
 // transport (ui/transit.js): same map = the player jumps there behind the loading screen; another map = reload with ?map=&spawn= (other params kept)
-const teleport = (x, z, h) => { pending = { x, z, h }; ready = false; showLoading(); setProgress(0.15, t('Viajando…')); play.player.place(x, z, h); };
+const teleport = (x, z, h, then) => { pending = { x, z, h, then }; ready = false; showLoading(); setProgress(0.15, t('Viajando…')); play.player.place(x, z, h); };
+// the street race (events/race.js, data/race.json): off by default, switch and «Ir a la salida» in the pause menu
+const raceData = await get('/data/race.json').catch(() => null), race = raceData?.map === mapId ? new Race({ scene, data: raceData, cells, solid: play.solid, closed: [play.ambient.closed, crowd.closed], peds: { db: pedsDb, walk: crowd.walk, Q }, teleport, play }) : null;
+if (race) pause.racePanel(race);
+const shops = await get('/data/businesses.json').then(d => d.map === mapId ? new ShopLabels(scene, d, cells, play.solid) : null).catch(() => null);   // names of the notable businesses (ui/shops.js)
+if (shops) pause.shopsPanel(shops);
 const tr = transit && makeTransit({ T: transit, map: mapId, play, cells, pause, teleport, go });
-const radar = import('./ui/radar.js').then(m => m.makeRadar({ map: mapId, play, cam, pause, index, transit }));   // HUD radar + map screen (own rAF)
+const net = auto || navigator.webdriver ? null : new Net({ scene, play, peds: pedsDb, walker: cfg.walker });   // everybody in one room (server/lobby.mjs)
+pause.onName = n => net?.setName(n);
+const radar = import('./ui/radar.js').then(m => m.makeRadar({ map: mapId, play, cam, pause, index, transit, net, race }));   // HUD radar + map screen (own rAF)
 const perf = new Perf(renderer, () => ({ cells: cells.stats, q: Q.label, draw: Q.drawDist, mode: mode + ({ car: ' · coche', heli: ' · helicóptero' }[play.inKind] || ' · a pie') + (auto ? ' (auto)' : ''), hour: time.h.toFixed(1), pos: `${focus.x.toFixed(0)}, ${focus.z.toFixed(0)}` }));
-window.__v2 = { events, cells, car, crowd, perf, cam, renderer, Q, qKey, time, map: mapId, spawn: S, inLim, play, pause, transit: tr, radar, teleport, go, get mode() { return mode; }, set mode(m) { mode = m; if (m === 'car') play.enter(0); }, set auto(v) { auto = v; }, ready: 0 };
+window.__v2 = { net, events, cells, car, crowd, perf, cam, renderer, Q, qKey, time, map: mapId, spawn: S, inLim, play, pause, transit: tr, radar, teleport, go, get mode() { return mode; }, set mode(m) { mode = m; if (m === 'car') play.enter(0); }, set auto(v) { auto = v; }, ready: 0 };
 
+let resScale = 1, resT = 0;
 renderer.setAnimationLoop(now => {
   const dt = clock(now, pause.paused);   // 0 while paused: no physics steps, no clock, no animation, no catch-up on resume
   let fx = focus.x, fz = focus.z;
@@ -106,7 +119,7 @@ renderer.setAnimationLoop(now => {
   perf.time('stream', () => cells.update(fx, fz));
   if (!ready) {
     const s = cells.stats, f = cells.near(fx, fz, Math.min(Q.lodDist, 300)); setProgress(0.15 + 0.85 * f, t('Cargando celdas… {0} listas · {1} en camino', s.resident, s.inflight));
-    if (pending) { if (f >= 1 && cells.ground.terrain(pending.x, pending.z)) { ready = true; const p = pending; pending = null; play.player.place(p.x, p.z, p.h); play.cam.reset(p.h); limIn = { x: p.x, z: p.z }; hideLoading(); } }   // its own cell must be in (the walker takes the top surface there)
+    if (pending) { if (f >= 1 && cells.ground.terrain(pending.x, pending.z)) { ready = true; const p = pending; pending = null; play.player.place(p.x, p.z, p.h); play.cam.reset(p.h); limIn = { x: p.x, z: p.z }; p.then?.(); hideLoading(); } }   // its own cell must be in (the walker takes the top surface there)
     else if (f >= 1) { ready = true; car.place(car.x, car.z, car.h); if (!play.inCar) spawnOnFoot(); hideLoading(); if (!auto && !navigator.webdriver && !tutorialSeen()) showTutorial(pause); window.__v2.ready = performance.now(); console.log(`[v2] jugable en ${(window.__v2.ready / 1000).toFixed(2)} s`); }
   }
   let a = 1;
@@ -119,12 +132,16 @@ renderer.setAnimationLoop(now => {
     focus = play.frame(dt, a, cam, mode === 'fly');
     if (mode === 'fly') { const [ax, az] = flyPos(flyD + 200), g = cells.heightAt(fx, fz); cam.position.set(fx, g + 90, fz); cam.lookAt(ax, cells.heightAt(ax, az), az); }
   });
+  if (ready && net) perf.time('net', () => net.update(now, dt, cam, time.s?.light));   // before the traffic: it draws the others' cars
   if (ready) perf.time('traffic', () => play.traffic(dt, focus));
   if (ready) perf.time('peds', () => { crowd.light(time.s?.light); if (play.inKind === 'car' && crowd.knock(car)) car.v *= car.p.skid ? 1 : 0.95; crowd.update(dt, { x: focus.x, y: play.current.y, z: focus.z }, play.inCar ? [{ x: play.current.x, z: play.current.z, r: 2.5 }] : [{ x: play.player.x, z: play.player.z, r: 0.4 }], play.inKind === 'car' ? car : null); });
   if (ready) perf.time('events', () => events.update(dt, { x: focus.x, y: play.current.y, z: focus.z }, play.inCar ? [{ x: play.current.x, z: play.current.z, r: 2.5 }] : [{ x: play.player.x, z: play.player.z, r: 0.4 }], time.s?.light, time.mats.u.uNight.value));
+  if (ready && race) perf.time('race', () => race.update(dt, focus, time.s?.light, time.mats.u.uNight.value));
+  if (ready && shops) shops.update(dt || 0.016, cam);
   if (ready && tr) tr.update();
   time.update(dt); if (time.clock !== clockTxt) $('clock').textContent = (clockTxt = time.clock) + ' · ' + t(time.s.band);
   const veh = t(vehicleName(play.vehicle)); if (veh !== vehTxt) $('veh').textContent = vehTxt = veh;
-  perf.time('render', () => { perf.beginGpu(); shadows.update(renderer, cam, dt); renderer.render(scene, cam); perf.endGpu(); });
+  if (ready && perf.gpuMs !== null && now - resT > 1500) { resT = now; const s = nextScale(resScale, perf.gpuMs); if (s !== resScale) { resScale = s; renderer.setPixelRatio(pixels() * s); } }   // a busy GPU draws fewer pixels
+  perf.time('render', () => { perf.beginGpu(); shadows.update(renderer, cam, dt, play.lamps(canvas.height / (2 * Math.tan(cam.fov * Math.PI / 360)), focus)); renderer.render(scene, cam); perf.endGpu(); });
   perf.frame(now);
 });

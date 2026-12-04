@@ -1,6 +1,9 @@
 // v2 performance panel (F3 or ?perf) + frame recorder used by scripts/perf_v2.mjs. Hidden = one boolean check per frame.
 import { onKey } from '../input/keys.js';
 
+/** dynamic resolution: next render scale from the GPU time of a frame (ms) */
+export const nextScale = (s, ms) => ms > 14 ? Math.max(0.6, s - 0.1) : ms < 8 ? Math.min(1, s + 0.1) : s;
+
 export class Perf {
   constructor(renderer, extra) {
     this.r = renderer; this.extra = extra; this.t = {}; this.frameMs = 16; this.last = performance.now(); this.txt = 0; this.worst = 0; this.worstT = 0;

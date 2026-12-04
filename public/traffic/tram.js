@@ -117,7 +117,7 @@ export class Trams {
     for (const tr of this.trams) { this.sched.state(this.clock + tr.off, tr.cur); Object.assign(tr.prev, tr.cur); tr.pose = a => this.ridePose(tr, a); }
     // geometry: 4 car models + the track (B only inside the double-track zones: elsewhere A and B are the same rails)
     const cars = [[1, 0], [1, 1], [0, 0], [0, 1]].map(([pant, open]) => buildTramCar({ pant, open }));
-    this.runs = [[this.A, 0, this.A.n - 1]]; for (const [a, b] of data.zones) this.runs.push([this.B, Math.max(0, Math.floor(a * this.k / STEP)), Math.min(this.B.n - 1, Math.ceil(b * this.k / STEP))]);
+    this.cab = cars[0]; this.runs = [[this.A, 0, this.A.n - 1]]; for (const [a, b] of data.zones) this.runs.push([this.B, Math.max(0, Math.floor(a * this.k / STEP)), Math.min(this.B.n - 1, Math.ceil(b * this.k / STEP))]);
     const QUADS = 4, segs = this.runs.reduce((n, [, a, b]) => n + b - a, 0), carV = cars.reduce((n, g) => n + g.attributes.position.count, 0), N = carV + segs * QUADS * 6;
     const pos = new Float32Array(N * 3), nrm = new Float32Array(N * 3), col = new Float32Array(N * 3), paint = new Float32Array(N), model = new Float32Array(N);
     let o = 0; cars.forEach((g, m) => { const c = g.attributes.position.count; pos.set(g.attributes.position.array, o * 3); nrm.set(g.attributes.normal.array, o * 3); col.set(g.attributes.color.array, o * 3); paint.set(g.attributes.aPaint.array, o); model.fill(m, o, o + c); o += c; });
@@ -180,6 +180,8 @@ export class Trams {
     });
     this.mesh.instanceMatrix.needsUpdate = true; this.geo.attributes.aSel.needsUpdate = true;
   }
+  /** cars for render/lights.js: both cabs, the leading one shines ahead */
+  lit() { return this.trams.flatMap((tr, i) => [0, 1].map(j => ({ M: new THREE.Matrix4().fromArray(this.mesh.instanceMatrix.array, (i * 2 + j) * 16), geo: this.cab, front: (tr.cur.dir > 0) === (j === 0) }))).filter(v => v.M.elements[0] || v.M.elements[8]); }
   /** track chunks (16 samples) whose heights are known get their quads written once: ballast bed + two rails */
   fillTrack(T, fx, fz, r = 700) {
     const pos = this.geo.attributes.position, col = this.geo.attributes.color, nrm = this.geo.attributes.normal, CH = 16; let base = this.trackAt, dirty = false;

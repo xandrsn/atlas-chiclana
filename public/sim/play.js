@@ -11,7 +11,7 @@ import { inBox } from '../traffic/park_math.js';
 import { groundFn, FOOT } from './ground.js';
 import { Heli } from './heli.js';
 import { substep } from './car.js';
-import { withWalls } from './walls.js';
+import { withWalls, withRoofs, BAND } from './walls.js';
 import { debugWalls } from './debugwalls.js';
 import { loadCatalog, carParams, heliParams, camFor } from './vehicles.js';
 import { OrbitCam, boomWorld } from '../camera/orbit.js';
@@ -22,7 +22,10 @@ import { buildVehicle, setLights, preloadGLBs } from '../vehicles/carmesh.js';
 import { Ambient } from '../traffic/ambient.js';
 import { Debris } from '../render/debris.js';
 import { Fx } from '../render/fx.js';
+import { Lights, vehicleLights } from '../render/lights.js';
+import { heliDims } from '../vehicles/helimesh.js';
 import { Wrecks, crashFx, smokeTick } from '../render/wrecks.js';
+import { flipped } from './crash.js';
 import { Skin } from '../render/dent.js';
 import { PIVOT, GROUSERS, TRACK_LOOP, TRACK_PATH } from '../vehicles/dozermesh.js';
 import { Helipads } from '../traffic/helipads.js';
@@ -73,9 +76,9 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
   document.body.appendChild(hud);
   // ambient cars are solid for the player's car and the walker (a blocked ground sample = the movers' existing wall response)
   const pads = helis.length ? new Helipads({ scene, mat: vehMat, helis, lots: park?.lots }) : null;   // the player's + parked helicopters (traffic/helipads.js)
-  const solidFor = (g, r, traffic = true) => (x, z, y, h) => { const o = g(x, z, y, h); return o && !o.blocked && (amb.hit(x, z, r(), o.y, traffic) || pads?.hit(x, z, r()) || trams?.hit(x, z, r())) ? { ...o, blocked: true } : o; };
+  const solidFor = (g, r, traffic = true) => (x, z, y, h) => { const o = g(x, z, y, h); return o && !o.blocked && (amb.hit(x, z, r(), o.y, traffic) || pads?.hit(x, z, r(), o.y) || trams?.hit(x, z, r())) ? { ...o, blocked: true } : o; };
   // building walls (camera/solid.js grid, sim/walls.js): the walker is a 0.6 m square, the car its model's footprint
-  const player = new Player(walker, P, solidFor(withWalls(ground, solid, () => [0.3, 0.3]), () => 0.3));
+  const player = new Player(walker, P, solidFor(withWalls(withRoofs(ground, solid), solid, () => [0.3, 0.3], { ...BAND, air: true }), () => 0.3));
   // the car meets moving traffic with an impulse (amb.bump), trees and street furniture fall over above a few m/s (render/debris.js)
   const debris = new Debris({ scene, cells, mats }), carG = solidFor(withWalls(car.ground, solid, () => [car.p.halfW ?? 0.85, car.p.halfL ?? 2.2]), () => car.p.halfW ?? 0.85, false);
   // the walker also meets the player's own car (not while getting in / out) and the street furniture / trees (no tunnelling through props)
@@ -104,11 +107,12 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
     car.v *= f; return o;
   };
 
-  // helicopter: lands on the terrain only (sim/heli.js), stops when a building wall is under its rotor disc (camera/solid.js grid, 8 points
-  // on the disc edge + the mast); drawn as instance 0 of traffic/helipads.js
+  // helicopter (sim/heli.js): lands on the terrain and on roofs (under the mast and the skids), stops when a building is under its rotor disc (8 points
+  // on the disc edge + the mast, camera/solid.js); drawn as instance 0 of traffic/helipads.js
   const RING = Array.from({ length: 8 }, (_, k) => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]).concat([[0, 0]]);
-  const heliWall = (x, z) => { const r = helis[hm].dims.rotor / 2 * 0.85; let m = -Infinity; for (const [a, b] of RING) m = Math.max(m, solid.at(x + a * r, z + b * r)); return m; };
-  const heli = pads && new Heli(heliParams(helis[0]), (x, z, y) => cells.ground.terrain(x, z)?.y ?? y, heliWall);
+  const heliWall = (x, z) => { const r = helis[hm].dims.rotor / 2 * 0.85; let m = -Infinity; for (const [a, b] of RING) m = Math.max(m, solid.at(x + a * r, z + b * r), solid.roof(x + a * r, z + b * r)); return m; };
+  const heliGround = (x, z, y) => { const base = cells.ground.terrain(x, z)?.y ?? y; let f = base; for (const [a, b] of [[0, 0], [1.2, 1.2], [1.2, -1.2], [-1.2, 1.2], [-1.2, -1.2]]) { f = Math.max(f, solid.roof(x + a, z + b, y)); } return { y: f, base }; };
+  const heli = pads && new Heli(heliParams(helis[0]), heliGround, heliWall, () => { const a = helis[hm].dims; return pads.remote.map(o => { const b = helis[o.m].dims; return { x: o.x, y: o.y, z: o.z, R: (a.rotor + b.rotor) / 2 * 0.85, H: b.height, h: a.height }; }); });
   const vehicles = [{ kind: 'car', sim: car, mesh: carMesh, shadow: cShadow, spec: roads[model] }];
   if (heli) {
     const hs = blobShadow(mats, 1, 1); scene.add(hs);
@@ -132,13 +136,14 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
   };
 
   let inV = null;
+  const lights = new Lights(scene, mats);
   let sitT = 0;   // getting in: a short seated pose by the door, then the walker is hidden
   const enter = v => { inV = v; sitT = 0.35; cam.c = camFor(C.camera, v.spec); };
   const exit = () => {
     const s = inV.sim; if (Math.abs(s.v) > P.exitMaxSpeed || s.landed === false || inV.kind === 'tram' && s.cur.doors < 0.5) return;   // the helicopter: once on the ground; the tram: doors open
     const side = inV.kind === 'heli' || inV.kind === 'tram' ? 2.2 : 1.7, back = (inV.spec.dims?.length ?? 4.4) / 2 + 0.8, c = Math.cos(s.h), n = Math.sin(s.h);
     // driver's door (left side), else the right side, behind, in front: the first spot that is not in a wall; none (a tight alley): stay in
-    const spot = [[-c * side, n * side], [c * side, -n * side], [n * back, c * back], [-n * back, -c * back]].map(([a, b]) => [s.x + a, s.z + b]).find(([x, z]) => { const g = player.ground(x, z, s.y); return !g?.blocked && (inV.kind !== 'tram' || Math.abs((g?.y ?? g) - s.y) < 1.5); });   // the tram: only onto a platform at its floor
+    const spot = [[-c * side, n * side], [c * side, -n * side], [n * back, c * back], [-n * back, -c * back]].map(([a, b]) => [s.x + a, s.z + b]).find(([x, z]) => { const g = player.ground(x, z, s.y); return !g?.blocked && (inV === vehicles[0] || Math.abs((g?.y ?? g) - s.y) < 1.5); });   // the tram: only onto a platform at its floor
     if (inV === vehicles[0] && board.out(inV, () => {})) { inV = null; ped.visible = true; cam.c = C.camera; return; }   // animated: open the door, step out, close it (sim/board.js)
     if (!spot) return;
     player.place(spot[0], spot[1], s.h, s.y); inV = null; ped.visible = pShadow.visible = true; cam.c = C.camera;
@@ -147,10 +152,10 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
     if (paused() || board.busy) return;
     if (inV) return exit();
     let best = null, bd = P.enterRadius;
-    for (const v of vehicles) { const d = Math.hypot(v.sim.x - player.x, v.sim.z - player.z) - (v.kind === 'heli' ? 2 : 0); if (d < bd) { bd = d; best = v; } }
+    for (const v of vehicles) { const d = Math.hypot(v.sim.x - player.x, v.sim.z - player.z) - (v.kind === 'heli' ? 2 : 0); if (d < bd && Math.abs(v.sim.y - player.y) < 3) { bd = d; best = v; } }
     const tr = trams?.near(player.x, player.z, 2.5);   // by a tram with its doors open: ride it
     if (tr && tr.cur.doors > 0.5) return enter({ kind: 'tram', sim: tr, spec: TRAM });
-    const pk = pads?.near(player.x, player.z, bd + 2);   // a parked helicopter is nearer: swap it with the player's (which parks where it stands)
+    const pk = pads?.near(player.x, player.z, bd + 2, player.y);   // a parked helicopter is nearer: swap it with the player's (which parks where it stands)
     if (pk) { const o = { x: heli.x, z: heli.z, y: heli.y, h: heli.h, m: hm, col: hCol }; setHeli(pk.m, pk.col); heli.place(pk.x, pk.z, pk.h); Object.assign(pk, o, { ok: true }); best = vehicles[1]; }
     const ac = !pk && amb.nearest(player.x, player.z, bd);   // a parked or passing ambient car is nearer: take it (the player's car stays parked where it is)
     if (ac) { takeCar(ac.o); best = vehicles[0]; }
@@ -162,13 +167,16 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
     setModel(i, t.color); car.place(t.x, t.z, t.h, t.y + 0.5); car.v = t.v;
     if (t.traffic) { const c = Math.cos(t.h), n = Math.sin(t.h); drv.position.set(t.x - c * 1.6, t.y, t.z + n * 1.6); drv.rotation.y = t.h + Math.PI / 2 + Math.PI; drv.dir = [-c, n]; drv.t = 4.5; drv.visible = true; }   // out of the driver's door, walking off to the left
   };
-  onAction('flip', () => { if (!paused() && inV === vehicles[0] && car.tum) { car.unflip(); rider.on = false; if (inV) ped.visible = pShadow.visible = false; } });
+  const unflip = () => { if (!paused() && inV === vehicles[0] && car.tum) { car.unflip(); rider.on = false; if (inV) ped.visible = pShadow.visible = false; } };
+  onAction('flip', unflip);
   const nextModel = () => { if (inV?.kind !== 'heli') setModel(model + 1); };
   onKey('KeyN', nextModel);   // debug: cycle the catalogue
   for (const c of C.cheats) onAction('cheat:' + c.code, () => {
     if (c.hour != null) { time.h = c.hour; time.apply(); }
     if (c.vehicle === 'next') nextModel();
     if (c.vehicle === 'dozer' && dzSpec) { const o = inV ? inV.sim : player, x = o.x - Math.sin(o.h) * 14, z = o.z - Math.cos(o.h) * 14; amb.park(dzSpec.id, dzSpec.palette[0], x, cells.ground.terrain(x, z)?.y ?? o.y, z, o.h + Math.PI); }   // a dozer parked in front of you: F to get in
+    const sp = roads.find(s => s.id === c.vehicle);   // a sports car (HH1..HH4) parked in front of you: F to get in
+    if (sp) { const o = inV ? inV.sim : player, x = o.x - Math.sin(o.h) * 8, z = o.z - Math.cos(o.h) * 8; amb.park(sp.id, sp.palette[(Math.random() * sp.palette.length) | 0], x, cells.ground.terrain(x, z)?.y ?? o.y, z, o.h + Math.PI / 2); }
     if (c.vehicle === 'heli' && heli && inV?.sim !== heli) { const o = inV ? inV.sim : player; heli.place(o.x - Math.sin(o.h) * 12, o.z - Math.cos(o.h) * 12, o.h); }   // brings the helicopter in front of you
     console.log(`[v2] truco ${c.code}: ${c.label}`);
   });
@@ -219,7 +227,9 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
         const i = v.kind === 'heli' ? (me ? { throttle: a.throttle, steer: a.steer, up: a.jump, down: a.run, on: true } : { throttle: 0, steer: 0, up: 0, down: 0, on: false })
           : me ? drive || { throttle: a.throttle, steer: a.steer, brake: a.brake } : { throttle: 0, steer: 0, brake: 0 };   // parked: coasts to a stop
         if (s === car && (me || Math.abs(s.v) > 0.3)) wrecks.catchParked(amb, car, h);   // a parked car in the way becomes a wreck the impulse model can shove
+        if (me && s === car && flipped(car.tum) && !drive && (a.throttle || a.steer)) unflip();   // lying on its side / roof: the arrows (WASD) right it too, like R
         substep(s, h, i);   // walls and parked cars are never jumped over at high speed
+        if (s === heli && !s.landed && s.rotor > 0.5 && debris.sweep(s.x, s.z, s.y, 3.2, helis[hm].dims.rotor / 2, -Math.sin(s.h), -Math.cos(s.h), s.v)) s.v *= 0.85;   // the rotor chops trees and lamps
         if (s === car) { amb.bump(car); wrecks.bump(car); if (me && car.tum && car.p.lean && !rider.on) throwRider(); }   // traffic and wrecks: mass impulse on both
         // streaming: ground under it or ~1.2 s ahead not resident yet (no heights, no walls there): slow down until it is
         const d = Math.max(15, Math.abs(s.v) * 1.2) * Math.sign(s.v);
@@ -238,6 +248,14 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
       if (pads) pads.update(dt, t, (x, z) => cells.ground.terrain(x, z)?.y, (x, z) => solid.at(x, z), [heli.x, heli.z]);
     },
     /** per rendered frame: poll input, place meshes at the interpolated poses, move the camera. Returns the focus point. */
+    /** vehicle lights of the frame (render/lights.js); px: pixels per metre at 1 m. After frame() and traffic() */
+    lamps(px, focus) {
+      carMesh.updateMatrixWorld(); const h = inV?.kind === 'heli' && pads?.rec[0];
+      vehicleLights(lights, px, THREE.MathUtils.smoothstep(time.s?.lamps ?? 0, 0.1, 0.6), {
+        car: inV === vehicles[0] && !car.tum ? { M: carMesh.matrixWorld, geo: carMesh.geometry, brake: carMesh.geometry.attributes.aLights.getX(0) } : null,
+        heli: h ? { M: h.M, geo: pads.body.m[hm].im.geometry, dims: heliDims(helis[hm]), t: vehMat.userData.time.value } : null, traffic: amb.lit(focus), trams: trams?.lit() ?? [] });
+      return lights.shadow;
+    },
     frame(dt, alpha, camera, flying) {
       const a = poll(), look = takeLook();
       pedMat.userData.time.value += dt; vehMat.userData.time.value += dt; debris.update(dt);

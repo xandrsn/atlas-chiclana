@@ -21,7 +21,7 @@ export function mapActions(cfg, held, pad) {
 }
 const clamp = v => Math.max(-1, Math.min(1, v));
 
-/** pure: rolling buffer of typed letters; returns [buffer, matched cheat | null] */
+/** pure: rolling buffer of typed letters and digits; returns [buffer, matched cheat | null] */
 export function feedCheat(buf, ch, cheats) {
   buf = (buf + ch).slice(-24);
   const hit = cheats.find(c => buf.endsWith(c.code));
@@ -53,7 +53,7 @@ on('keydown', e => {
   if (!C) return;
   if (!e.repeat) {
     for (const [name, codes] of Object.entries(C.keys)) if (codes.includes(e.code) && ['enter', 'camera', 'pause', 'flip'].includes(name)) { e.preventDefault(); fire(name); }
-    if (e.key.length === 1 && /[a-z]/i.test(e.key)) { let hit; [typed, hit] = feedCheat(typed, e.key.toUpperCase(), C.cheats); if (hit) fire('cheat:' + hit.code); }
+    if (e.key.length === 1 && /[a-z0-9]/i.test(e.key)) { let hit; [typed, hit] = feedCheat(typed, e.key.toUpperCase(), C.cheats); if (hit) fire('cheat:' + hit.code); }
   }
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   down.add(e.code);

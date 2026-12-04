@@ -4,6 +4,9 @@
 export const SP = { BROAD: 0, PINE: 1, CYPRESS: 2, PALM: 3, BUSH: 4, CONIFER: 5, PLANE: 6, OLIVE: 7, ORANGE: 8, JACARANDA: 9, EUCALYPT: 10,
   WHEAT: 11, SUNFLOWER: 12, VINE: 13, LENTISCO: 14, RETAMA: 15, PALMITO: 16, LAVENDER: 17 };   // 11..16: ground-level crop and scrub vegetation (scripts/bake/plugins/crops.mjs), same merged mesh
 export const SPW = 64;   // old cells (radius only, < 64) decode as BROAD
+// measured height (m, 0 = not known) in the same float: radius in 1/16 m + 32 as the mark, the height in 0.5 m steps in the bits below (records without it have radii < 32)
+export const packTree = (sp, r, h = 0) => h > 0 ? sp * SPW + 32 + Math.min(495, Math.round(r * 16)) / 16 + Math.min(127, Math.round(h * 2)) / 2048 : sp * SPW + Math.min(31.9, r);
+export function unpackTree(v) { const sp = Math.floor(v / SPW); let r = v - sp * SPW, h = 0; if (r >= 32) { r -= 32; const q = Math.floor(r * 16) / 16; h = (r - q) * 1024; r = q; } return { sp, r, h }; }
 
 // ---- templates: triangles in metres for a crown radius of R0; sMin..sMax clamp the per-tree scale r / R0
 // Crowns = alpha-tested foliage cards (assets/textures/leaf.webp, CELL) on an ellipsoid around a dark core, shaded with the ellipsoid's normals.
@@ -104,8 +107,8 @@ export function buildTrees(rec, { yOff, qxz, qy, sun, ambient = 0.58 }) {
   let o = 0, y0 = 1e9, y1 = -1e9;
   const q16 = v => Math.max(-32768, Math.min(32767, Math.round(v)));
   for (let t = 0; t < n; t++) {
-    const x = rec[t * 4], y = rec[t * 4 + 1], z = rec[t * 4 + 2], v = rec[t * 4 + 3], sp = Math.min(T.length - 1, Math.floor(v / SPW)), r = v - sp * SPW, M = T[sp];
-    const h1 = hash(x, z), h2 = hash(z + 17.3, x - 5.1), s = Math.max(M.sMin, Math.min(M.sMax, r / M.R0)), sy = s * (0.88 + 0.24 * h2);
+    const x = rec[t * 4], y = rec[t * 4 + 1], z = rec[t * 4 + 2], U = unpackTree(rec[t * 4 + 3]), sp = Math.min(T.length - 1, U.sp), r = U.r, M = T[sp];
+    const h1 = hash(x, z), h2 = hash(z + 17.3, x - 5.1), s = Math.max(M.sMin, Math.min(M.sMax, r / M.R0)), sy = U.h ? Math.max(s * 0.6, Math.min(s * 1.8, U.h / M.h)) : s * (0.88 + 0.24 * h2);   // a measured height stretches the tree, within what its crown allows
     const yaw = h1 * Math.PI * 2, cy = Math.cos(yaw), sn = Math.sin(yaw), lean = (M.lean || 0) * (h2 * 2 - 1), tint = 0.9 + 0.2 * hash(x - 3.7, z + 9.1);
     const leaf = M.leaf[Math.floor(h2 * M.leaf.length) % M.leaf.length], H = M.h * sy;
     const rgb = { leaf, core: M.core || leaf.map(c => c * 0.72), trunk: M.trunk, blob: BLOB, fruit: [214, 122, 34] };

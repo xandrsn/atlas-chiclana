@@ -3,44 +3,41 @@
 // at a stroll, take a random nearby way at its end (or turn round), stop now and then, and stop for the player. Every step is checked with
 // the walker's own ground (sim/ground.js FOOT + building walls, sim/walls.js): blocked, a drop, water -> they turn round. They step aside
 // for each other and for the player's car coming at them (startled), stumble when nudged at a crawl, and get up after being run over.
-// Draw cost: 2 draw calls. Near (< LOD0): the skinned rig (peds/rig.js) instanced, one bone-texture row per person, posed on the CPU
+// Draw cost: one draw call per outfit and LOD in view (nobody pays for outfits they do not wear). Near (< LOD0): the skinned rig (peds/rig.js) instanced, one bone-texture row per person, posed on the CPU
 // (gait with planted feet, startle, stumble, flying, lying, getting up). Far: the lowpoly mesh, aAnim drives its walk cycle in the shader.
-// Both are one InstancedMesh over a merged geometry of K outfits (aSel picks the outfit, the instance colour repaints the top garment).
+// K outfits, one InstancedMesh each; the instance colour repaints the top garment.
 import * as THREE from 'three';
 import { resolvePed, buildPed, makeLowpolyMaterial } from './pedmesh.js';
 import { Rig, Animator, SLOTS, NB, boneTexture, makeSkinMaterial } from './rig.js';
 import { Builder, rng, pick } from '../lowpoly.js';
 import { inBox } from '../traffic/park_math.js';
 
-const K = 8, LOD0 = 30, NEAR = 24, G = 32, JOIN = 4;   // outfits; skinned-rig radius (m) and how many at most (each one costs the vertices of all K outfits); spatial grid (m); max gap joining two ways (m)
+const K = 8, LOD0 = 30, NEAR = 24, G = 32, JOIN = 4;   // outfits; skinned-rig radius (m) and how many at most; spatial grid (m); max gap joining two ways (m)
 const ATTRS = ['position', 'normal', 'color', 'aPaint', 'aBone', 'aPivot'], SKIN = ['position', 'normal', 'color', 'aPaint', 'skinIndex', 'skinWeight'];
 
-/** one geometry with K outfits (aModel = index) + a flat dark footprint under each; rigs: skinned (the footprint on the identity slot) */
-function crowdGeometry(recipes, lod, rigs) {
-  const parts = recipes.map((r, m) => {
-    const B = new Builder(); B.rig(0, [0, 0, 0]).style('#2a2b2c');
-    B.quad({ x: -0.3, y: 0.03, z: -0.3 }, { x: 0.3, y: 0.03, z: -0.3 }, { x: 0.3, y: 0.03, z: 0.3 }, { x: -0.3, y: 0.03, z: 0.3 }, { x: 0, y: -1, z: 0 });
-    const f = B.geometry({ rigged: true });
-    if (rigs) { const c = f.attributes.position.count, I = new Float32Array(c * 4), W = new Float32Array(c * 4); for (let i = 0; i < c; i++) { I[i * 4] = NB; W[i * 4] = 1; } f.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); f.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); }
-    return [f, rigs ? rigs[m].geometry(r) : buildPed(r, lod)];
-  });
-  const n = parts.flat().reduce((a, g) => a + g.attributes.position.count, 0), out = new THREE.BufferGeometry(), model = new Float32Array(n);
-  for (const name of rigs ? SKIN : ATTRS) {
-    const w = parts[0][1].attributes[name].itemSize, arr = new Float32Array(n * w); let o = 0;
-    parts.forEach((gs, m) => { for (const g of gs) { const a = g.attributes[name]; arr.set(a.array, o * w); if (name === 'position') model.fill(m, o, o + a.count); o += a.count; } });
+/** one outfit + a flat dark footprint under it; rig: skinned (the footprint on the identity slot) */
+function outfitGeometry(recipe, lod, rig) {
+  const B = new Builder(); B.rig(0, [0, 0, 0]).style('#2a2b2c');
+  B.quad({ x: -0.3, y: 0.03, z: -0.3 }, { x: 0.3, y: 0.03, z: -0.3 }, { x: 0.3, y: 0.03, z: 0.3 }, { x: -0.3, y: 0.03, z: 0.3 }, { x: 0, y: -1, z: 0 });
+  const f = B.geometry({ rigged: true });
+  if (rig) { const c = f.attributes.position.count, I = new Float32Array(c * 4), W = new Float32Array(c * 4); for (let i = 0; i < c; i++) { I[i * 4] = NB; W[i * 4] = 1; } f.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); f.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); }
+  const parts = [f, rig ? rig.geometry(recipe) : buildPed(recipe, lod)], n = parts.reduce((a, g) => a + g.attributes.position.count, 0), out = new THREE.BufferGeometry();
+  for (const name of rig ? SKIN : ATTRS) {
+    const w = parts[1].attributes[name].itemSize, arr = new Float32Array(n * w); let o = 0;
+    for (const g of parts) { const a = g.attributes[name]; arr.set(a.array, o * w); o += a.count; }
     out.setAttribute(name, new THREE.BufferAttribute(arr, w));
   }
   const index = []; let o = 0;
-  for (const g of parts.flat()) { const c = g.attributes.position.count, I = g.index?.array; for (let i = 0; i < (I ? I.length : c); i++) index.push(o + (I ? I[i] : i)); o += c; }
-  out.setIndex(index); out.setAttribute('aModel', new THREE.BufferAttribute(model, 1)); out.computeBoundingSphere(); return out;
+  for (const g of parts) { const c = g.attributes.position.count, I = g.index?.array; for (let i = 0; i < (I ? I.length : c); i++) index.push(o + (I ? I[i] : i)); o += c; }
+  out.setIndex(index); out.computeBoundingSphere(); return out;
 }
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Crowd {
   /** db: data/peds.json; data: data/peds/<map>.json or null (no pedestrians); walk(x, z, y) -> sim ground result (FOOT + walls); Q: preset */
-  constructor({ scene, db, data, walk, Q, seed = 1, spacing = 8 }) {
-    this.space = spacing;   // min distance between a new ped and the others (events: dense crowds)
-    this.walk = walk; this.cap = Math.max(1, Q.peds ?? 24); this.max = 0; this.R = Math.min(Q.treeDist > 400 ? 180 : 90, Q.treeDist * 0.4); this.peds = []; this.r = rng(seed);
+  constructor({ scene, db, data, walk, Q, seed = 1, spacing = 8, stand = null }) {
+    this.space = spacing; this.stand = stand; this.closed = [];   // stand(x, z) -> heading: spectators stay where they spawn, facing it (events/race.js); closed: [x, z, r] nobody walks in   // min distance between a new ped and the others (events: dense crowds)
+    this.walk = walk; this.n = Math.max(1, Q.peds ?? 24); this.cap = Math.ceil(this.n * 4 / 3); this.f = 1; this.max = 0; this.R = Math.min(Q.treeDist > 400 ? 180 : 90, Q.treeDist * 0.4); this.peds = []; this.r = rng(seed);
     this.stats = { peds: 0, lod0: 0, ms: 0 };
     const styles = db.styles.flatMap(s => Array(Math.max(1, Math.round(s.weight * 4))).fill(s.id));
     this.recipes = Array.from({ length: K }, (_, m) => resolvePed(db, pick(this.r, styles), 101 + m * 37));
@@ -49,16 +46,20 @@ export class Crowd {
     const cap = this.cap;
     this.rigs = this.recipes.map(r => new Rig(r)); this.tex = boneTexture(cap); this.smat = makeSkinMaterial(this.tex);
     this.L = [0, 1].map(lod => {
-      const g = crowdGeometry(this.recipes, lod, lod ? null : this.rigs), sel = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1), anim = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2);
-      g.setAttribute('aSel', sel); g.setAttribute('aAnim', anim);
-      const im = new THREE.InstancedMesh(g, lod ? this.mat : this.smat, cap); im.setColorAt(0, new THREE.Color()); im.count = 0; im.frustumCulled = false;   // instances move: no stale bounds
-      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); return { im, sel, anim };
+      const m = this.recipes.map((r, k) => {   // own: the bone-texture row (near) or the walk cycle (far) of each instance
+        const g = outfitGeometry(r, lod, lod ? null : this.rigs[k]), own = new THREE.InstancedBufferAttribute(new Float32Array(cap * (lod + 1)), lod + 1); g.setAttribute(lod ? 'aAnim' : 'aRow', own);
+        const im = new THREE.InstancedMesh(g, lod ? this.mat : this.smat, cap); im.setColorAt(0, new THREE.Color()); im.count = 0; im.visible = false; im.frustumCulled = false;   // instances move: no stale bounds
+        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(im); return { im, own };
+      });
+      return { m, n: 0 };
     });
     this.setData(data);
   }
+  /** how many people: f x the preset's number, 0..4/3 (settings slider) */
+  setDensity(f) { this.f = f; this.max = this.data ? Math.min(this.cap, Math.round(this.n * f)) : 0; this.peds.length = Math.min(this.peds.length, this.max); }
   /** the walk network (null: no pedestrians) */
   setData(data) {
-    this.data = data; this.max = data ? this.cap : 0; if (!data) return;
+    this.data = data; this.setDensity(this.f); if (!data) return;
     const grid = this.grid = new Map();
     this.data.ways.forEach((w, wi) => { for (let q = 0; q < w.length; q += 2) { const k = Math.floor(w[q] / G) * 100003 + Math.floor(w[q + 1] / G); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(wi, q / 2); } });
   }
@@ -79,16 +80,20 @@ export class Crowd {
     for (let t = 0; t < 4 && cand.length; t++) {
       const u = Math.floor(this.r() * cand.length / 2) * 2, wi = cand[u], q = cand[u + 1], w = this.data.ways[wi], nv = w.length / 2;
       const x = w[q * 2], z = w[q * 2 + 1];
+      if (this.shut(x, z)) continue;
       if (this.peds.some(p => Math.hypot(p.x - x, p.z - z) < this.space)) continue;   // spread out: no queues
       // start on the player's level band: terrain under a footbridge / car park the player is not on is fine, a deck far above is not
       const g = this.walk(x, z, fy + 3), y = g && !g.blocked ? this.foot(x, z, g.y) : null; if (y == null || Math.abs(y - fy) > 12) continue;
       const m = Math.floor(this.r() * K), p = { wi, q, dir: q === nv - 1 ? -1 : q === 0 ? 1 : this.r() < 0.5 ? 1 : -1, s: 0, x, z, y, h: 0, rh: 0,
         v: 1.05 + 0.45 * this.r(), side: 0, side0: (this.r() - 0.5) * 0.8, sideT: 0, avoid: 0, act: null, an: null, m, col: new THREE.Color(pick(this.r, this.tops[m])), ph: this.r() * 6.28, wait: 0, stuck: 0, gait: 1 };
       if (this.recipes[m].build.id === 'old') p.v *= 0.7;
-      p.side = p.sideT = p.side0; this.seg(p); p.rh = p.h; return p;
+      p.side = p.sideT = p.side0; this.seg(p); p.rh = p.h;
+      if (this.stand) { p.h = p.rh = this.stand(x, z); p.wait = Infinity; p.fid = Math.floor(this.r() * 4); }
+      return p;
     }
     return null;
   }
+  shut(x, z) { return this.closed.some(k => Math.hypot(k[0] - x, k[1] - z) < k[2]); }
   /** segment q -> q + dir of the ped's way: direction, length, heading */
   seg(p) {
     const w = this.data.ways[p.wi], a = p.q * 2, b = (p.q + p.dir) * 2, dx = w[b] - w[a], dz = w[b + 1] - w[a + 1], L = Math.hypot(dx, dz) || 1;
@@ -107,10 +112,10 @@ export class Crowd {
   /** per frame. focus: { x, y, z } (the player or its vehicle); obstacles [{ x, z, r }]: people stop rather than walk into them;
    *  mover: the player's car sim (x, z, h, v) or null: people in its path step aside, startled */
   update(dt, focus, obstacles = [], mover = null) {
-    const t0 = performance.now(); if (!this.max || !dt) return;
+    const t0 = performance.now(); if (!this.data || !dt) return;
     dt = Math.min(dt, 0.1); this.mat.userData.time.value += dt;
     const fy = focus.y ?? 0;
-    this.peds = this.peds.filter(p => !p.dead && Math.hypot(p.x - focus.x, p.z - focus.z) < this.R + 20);
+    this.peds = this.peds.filter(p => !p.dead && Math.hypot(p.x - focus.x, p.z - focus.z) < this.R + 20 && !this.shut(p.x, p.z));
     if (this.peds.length < this.max) { const p = this.spawn(focus.x, focus.z, fy, this.peds.length < this.max / 2 ? 6 : this.R * 0.6); if (p) this.peds.push(p); }
     this.avoid(dt, mover);
     for (const p of this.peds) this.stepPed(p, dt, obstacles);
@@ -212,19 +217,18 @@ export class Crowd {
     r.matrices(an.update(dt, key, fade), this.tex.image.data, k * SLOTS * 16);
   }
   write(focus, dt = 0) {
-    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), qt = new THREE.Quaternion(), ax = new THREE.Vector3(1, 0, 0), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), n = [0, 0];
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), qt = new THREE.Quaternion(), ax = new THREE.Vector3(1, 0, 0), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
+    for (const L of this.L) { L.n = 0; for (const { im } of L.m) im.count = 0; }
     for (const p of this.peds) p.d = Math.hypot(p.x - focus.x, p.z - focus.z);
     this.peds.sort((a, b) => a.d - b.d);   // the closest people get the rig
     for (const p of this.peds) {
-      const near = p.d < LOD0 && n[0] < NEAR, L = this.L[near ? 0 : 1], k = n[near ? 0 : 1]++;
+      const near = p.d < LOD0 && this.L[0].n < NEAR, L = this.L[near ? 0 : 1], row = L.n++, { im, own } = L.m[p.m], k = im.count++;
       q.setFromAxisAngle(up, p.rh + Math.PI); if (p.ko && (!near || !p.ko.land)) q.multiply(qt.setFromAxisAngle(ax, p.tilt));   // flying (and far): tipped about the feet; near and down: the rig lies / gets up
-      M.compose(v.set(p.x, p.y, p.z), q, one); M.toArray(L.im.instanceMatrix.array, k * 16);
-      L.sel.array[k] = p.m + 1; L.im.setColorAt(k, p.col);
-      if (near) this.pose(p, k, dt); else { L.anim.array[k * 2] = Math.min(1, p.gait); L.anim.array[k * 2 + 1] = p.ph; p.an = null; }
+      M.compose(v.set(p.x, p.y, p.z), q, one); M.toArray(im.instanceMatrix.array, k * 16); im.setColorAt(k, p.col);
+      if (near) { own.array[k] = row; this.pose(p, row, dt); } else { own.array[k * 2] = Math.min(1, p.gait); own.array[k * 2 + 1] = p.ph; p.an = null; }
     }
-    this.L.forEach((L, i) => { L.im.count = n[i]; L.im.instanceMatrix.needsUpdate = true; L.im.instanceColor.needsUpdate = true; L.sel.needsUpdate = true; L.anim.needsUpdate = true; });
-    if (n[0]) this.tex.needsUpdate = true;
-    this.stats.lod0 = n[0];
+    for (const L of this.L) for (const { im, own } of L.m) if ((im.visible = im.count > 0)) im.instanceMatrix.needsUpdate = im.instanceColor.needsUpdate = own.needsUpdate = true;
+    this.stats.lod0 = this.L[0].n; if (this.L[0].n) this.tex.needsUpdate = true;
   }
   /** time-of-day light (render/world.js TimeCycle state) */
   light(rgb) { if (rgb) { this.mat.color.setRGB(...rgb); this.smat.color.setRGB(...rgb); } }

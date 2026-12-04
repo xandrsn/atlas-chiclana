@@ -5,23 +5,14 @@
 // cell and re-selected every few metres; traffic is O(n^2) over ~16 cars.
 import * as THREE from 'three';
 import { buildVehicle } from '../vehicles/carmesh.js';
-import { Builder } from '../lowpoly.js';
 import { CAR } from '../sim/ground.js';
 import { hash, inBox, pickWeighted } from './park_math.js';
 import { collide, contact, inertia } from '../sim/physics.js';
 
 const LOD0 = 50, CAP0 = 48, CAP1 = 200, RESEL = 8;   // m: full-detail radius; instance capacities per model; re-select parked cars after moving this far
 
-/** model geometry + a flat dark footprint under it (shadow): position, normal, color, aPaint */
-export function withFootprint(spec, lod, build = buildVehicle) {
-  const g = build(spec, lod), B = new Builder(), hw = spec.dims.width / 2 + 0.1, hl = spec.dims.length / 2 + 0.1;
-  B.style('#2a2b2c'); B.quad({ x: -hw, y: 0.03, z: -hl }, { x: hw, y: 0.03, z: -hl }, { x: hw, y: 0.03, z: hl }, { x: -hw, y: 0.03, z: hl }, { x: 0, y: -1, z: 0 });
-  const sh = B.geometry(), G = new THREE.BufferGeometry();
-  for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aPaint', 1]]) {
-    const a = sh.attributes[k].array, b = g.attributes[k].array, o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); G.setAttribute(k, new THREE.BufferAttribute(o, n));
-  }
-  G.computeBoundingSphere(); return G;
-}
+/** model geometry for the parked / moving fleet (the flat dark footprint under it is gone, user 2026-11-28: the sun shadow map draws the real shadow) */
+export function withFootprint(spec, lod, build = buildVehicle) { return build(spec, lod); }
 
 /** instances of several models, one InstancedMesh per model (geos[m]) that is only drawn while it has instances: the GPU never works on a model
  *  nobody sees. Per frame: begin(), add(...), end() */
@@ -61,13 +52,16 @@ export class Ambient {
     this.parkModels = this.models.filter(x => x.s.dims.length < 5);   // buses and lorries do not park in the street bays
     this.luxModels = this.parkModels.filter(x => /deportivo|cabrio|todoterreno/.test(x.s.archetype));   // well-off zones (data.lux)
     this.L = [CAP0, CAP1].map((cap, lod) => new Fleet(scene, mat, this.fleet.map(x => withFootprint(x.s, lod)), cap));
-    this.parkR = Math.min(450, Q.treeDist * 0.75); this.nTraffic = data ? Math.round(Q.drawDist / 45) : 0;
+    this.parkR = Math.min(450, Q.treeDist * 0.75); this.f = 1; this.base = this.nTraffic = data ? Math.round(Q.drawDist / 45) : 0;
+    this.remote = [];   // other players' vehicles (net/net.js): drawn; their cars are solid for the player's car (bump)
     this.cache = new Map();   // cell key -> { m: Float32Array(16 * n), x, z, hl, hw, model, color } once its ground is resident
     this.at = null; this.parked = []; this.near = []; this.keep = []; this.t = 0; this.pending = false;
-    this.closed = [];   // [x, z, r] circles closed to traffic (events/events.js): no car spawns or stays inside
+    this.closed = [];   // [x, z, r] circles closed to traffic (events/events.js, events/race.js): no car spawns, stays or is parked inside (set at = null to re-select the parked ones)
     this.cars = []; this.stats = { parked: 0, traffic: 0, lod0: 0, lod1: 0, ms: 0 };
     if (data) this.indexLanes();
   }
+  /** how many vehicles: f x the preset's traffic, 0..4/3 (settings slider). The parked ones thin out below 1; above it every real bay is already taken */
+  setDensity(f) { this.f = f; this.nTraffic = Math.round(this.base * f); this.cars.length = Math.min(this.cars.length, this.nTraffic); this.at = null; }
   // ---- parked. Every slot info carries what it takes to drive that car away: spec (catalogue id), color (hex), x, z, y, h (heading)
   /** model of the parked car at (x, z) (id = its hash): in a data.lux zone [x, z, r, share] a share of them are sports / luxury models */
   pickPark(x, z, id) {
@@ -76,7 +70,7 @@ export class Ambient {
   }
   slotInfo(x, z, h, y, id) {
     const md = this.pickPark(x, z, id), col = md.s.palette[Math.floor(hash(id * 1e9 + 3) * md.s.palette.length)];
-    return { x, z, h, y, hl: md.hl, hw: md.hw, m: md.m, spec: md.s.id, color: col, c: new THREE.Color(col) };
+    return { x, z, h, y, r: hash(id * 1e9 + 5), hl: md.hl, hw: md.hw, m: md.m, spec: md.s.id, color: col, c: new THREE.Color(col) };
   }
   cellSlots(key) {
     let c = this.cache.get(key); if (c) return c;
@@ -101,11 +95,12 @@ export class Ambient {
     for (let i = Math.floor((x - R) / S); i <= Math.floor((x + R) / S); i++) for (let j = Math.floor((z - R) / S); j <= Math.floor((z + R) / S); j++) {
       const key = i + ',' + j; if (!this.data.slots[key]) continue;
       const c = this.cellSlots(key); if (!c) { this.pending = true; continue; }
-      for (const s of c.info || []) { if (!s || this.taken.has(s)) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < R && !skip.some(([a, b, r]) => Math.hypot(s.x - a, s.z - b) < r) && !this.extra.some(e => e.clear && Math.hypot(s.x - e.x, s.z - e.z) < e.clear)) out.push([d, s, c.M]); }
+      for (const s of c.info || []) { if (!s || s.r >= this.f || this.taken.has(s)) continue; const d = Math.hypot(s.x - x, s.z - z); if (d < R && !skip.some(([a, b, r]) => Math.hypot(s.x - a, s.z - b) < r) && !this.extra.some(e => e.clear && Math.hypot(s.x - e.x, s.z - e.z) < e.clear)) out.push([d, s, c.M]); }
     }
-    for (const s of this.underSlots()) { const d = Math.hypot(s.x - x, s.z - z); if (d < 70 && !this.taken.has(s)) out.push([d, s, this.under.M]); }   // underground car parks: only from close by (no culling below ground)
+    for (const s of this.underSlots()) { const d = Math.hypot(s.x - x, s.z - z); if (d < 70 && s.r < this.f && !this.taken.has(s)) out.push([d, s, this.under.M]); }   // underground car parks: only from close by (no culling below ground)
     for (const s of this.extra) { const d = Math.hypot(s.x - x, s.z - z); if (d < R) out.push([d, s, s.M]); }
-    this.parked = out; this.near = out.filter(o => o[0] < 60).map(o => o[1]); this.at = { x, z };
+    this.parked = out.filter(o => o[2] === o[1].M || !this.closed.some(k => Math.hypot(k[0] - o[1].x, k[1] - o[1].z) < k[2]));   // closures (events, the race): no parked cars either, except the player's own (extra, HH1..HH4: brought to race)
+    this.near = this.parked.filter(o => o[0] < 60).map(o => o[1]); this.at = { x, z };
   }
   /** parked cars in the underground car parks: levels.json places[].slots [x, z, heading, y] (scripts/bake/plugins/underground.mjs), flat on their floor */
   underSlots() {
@@ -215,6 +210,14 @@ export class Ambient {
       if (this.onBump?.({ spec: c.md.s.id, color: '#' + c.col.getHexString(), x: c.x, y: c.y, z: c.z, h: c.h + c.oh, vx: b.vx, vz: b.vz, w: b.w }, J, k, mb)) { c.dead = true; n++; continue; }   // play.js: it becomes a damageable wreck
       c.ko = { vx: b.vx, vz: b.vz, w: b.w, t: 0 }; c.v = 0; n++;
     }
+    for (const o of this.remote) {   // other players' cars: each side pushes and bounces only itself from the same contact (their client does the other half)
+      const md = this.fleet[o.m]; if (!md?.hl || o.h == null || Math.abs(o.x - s.x) > 12 || Math.abs(o.z - s.z) > 12 || Math.abs(o.y - s.y) > 2) continue;
+      const B = { x: o.x, z: o.z, h: o.h, hl: md.hl, hw: md.hw }, k = contact(A, B); if (!k) continue;
+      const ma = p.mass ?? 1300, mb = md.s.handling?.mass ?? 1300, fa = mb / (ma + mb); s.x -= k.nx * k.d * fa; s.z -= k.nz * k.d * fa; A.x = s.x; A.z = s.z;
+      const fx = -Math.sin(s.h), fz = -Math.cos(s.h), a = { m: ma, I: inertia(ma, A.hl, A.hw), x: s.x, z: s.z, vx: fx * s.v + s.sx, vz: fz * s.v + s.sz, w: s.spin };
+      const b = { m: mb, I: inertia(mb, B.hl, B.hw), x: o.x, z: o.z, vx: -Math.sin(o.h) * (o.v || 0), vz: -Math.cos(o.h) * (o.v || 0), w: 0 }, J = collide(a, b, k.px, k.pz, k.nx, k.nz, 0.3); if (!J) continue;
+      s.v = a.vx * fx + a.vz * fz; s.sx = a.vx - fx * s.v; s.sz = a.vz - fz * s.v; s.spin = a.w; s.hit?.({ kind: 'car', dv: J / ma, px: k.px, pz: k.pz, nx: -k.nx, nz: -k.nz }); n++;
+    }
     return n;
   }
   write(focus) {
@@ -223,12 +226,15 @@ export class Ambient {
     A.begin(); B.begin();
     for (const [d, s, Msrc] of this.parked) (d < LOD0 ? A : B).add(s.m, Msrc, s.k * 16, s.c, -1, 0);
     for (const c of this.cars) {
-      const d = Math.hypot(c.x - focus.x, c.z - focus.z); M.compose(p.set(c.x, c.y, c.z), q.setFromEuler(e.set(0, c.rh + c.oh + Math.PI, 0)), one);
+      const d = Math.hypot(c.x - focus.x, c.z - focus.z); M.compose(p.set(c.x, c.y, c.z), q.setFromEuler(e.set(0, c.rh + c.oh + Math.PI, 0)), one); (c.M ||= new THREE.Matrix4()).copy(M);
       const turn = Math.atan2(Math.sin(c.h - c.rh), Math.cos(c.h - c.rh));   // heading still easing round a corner: indicator (+ = left)
       (d < LOD0 ? A : B).add(c.md.m, M.elements, 0, c.col, c.brake, turn > 0.12 ? 1 : turn < -0.12 ? 2 : 0);
     }
+    for (const o of this.remote) (Math.hypot(o.x - focus.x, o.z - focus.z) < LOD0 ? A : B).add(o.m, o.M.elements, 0, o.col, 0, 0);
     A.end(); B.end();
     const s = this.stats; s.parked = this.parked.length; s.traffic = this.cars.length; s.lod0 = A.n; s.lod1 = B.n;  }
+  /** driving cars for render/lights.js */
+  lit(f) { const l = (c, m, brake) => ({ M: c.M, geo: this.L[0].m[m].im.geometry, brake, d: Math.hypot(c.x - f.x, c.z - f.z) }); return this.cars.filter(c => c.M && !c.ko).map(c => l(c, c.md.m, c.brake)).concat(this.remote.map(o => l(o, o.m, 0))); }
   /** is (x, z) (a mover of radius r, feet at y if given) inside a parked or moving car? For the player's car / walker collisions */
   hit(x, z, r, y, traffic = true) {   // traffic false: parked cars only (the player's car meets the traffic with bump())
     for (const s of this.near) if ((y == null || Math.abs(s.y - y) < 2) && inBox(x, z, s.x, s.z, s.h, s.hl, s.hw, r)) return true;

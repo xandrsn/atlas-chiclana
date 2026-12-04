@@ -55,14 +55,25 @@ export class Car {
     }
     this.h += (w + this.spin) * dt; this.lat = w * this.v;
     this.x += -Math.sin(this.h) * this.v * dt + this.sx * dt; this.z += -Math.cos(this.h) * this.v * dt + this.sz * dt;
-    const g = this.ground(this.x, this.z, this.gy, this.h);
+    let g = this.ground(this.x, this.z, this.gy, this.h);
     // wall, building, pillar, parapet, parked car: back to the last free pose, small bounce (unless that pose is blocked too, e.g. after a
     // model change next to a wall: then it may drive out)
-    let wh = null;
-    if (g?.blocked && !this.ground(this.prev.x, this.prev.z, this.gy, this.prev.h)?.blocked) { this.x = this.prev.x; this.z = this.prev.z; this.h = this.prev.h; const dir = Math.sign(this.v) || 1, fx = -Math.sin(this.h) * dir, fz = -Math.cos(this.h) * dir, hl = p.halfL ?? 2.2, sp = Math.hypot(this.v, this.sx, this.sz);
-    this.v *= -0.2; this.sx = this.sz = this.spin = 0;
-    if (sp > 1.5) { this.hit({ kind: 'wall', dv: sp * 1.2, px: this.x + fx * hl, pz: this.z + fz * hl, nx: -fx, nz: -fz }); if (p.lean && sp > 7 && !this.tum) this.tumble((Math.random() < 0.5 ? -1 : 1) * 3); } }
-    else {
+    let wh = null, slid = null, bounced = false;
+    if (g?.blocked && !this.ground(this.prev.x, this.prev.z, this.gy, this.prev.h)?.blocked) {
+      const q = this.prev, mx = this.x - q.x, mz = this.z - q.z, sp = Math.hypot(this.v, this.sx, this.sz), dir = Math.sign(this.v) || 1, hl = p.halfL ?? 2.2;
+      slid = Math.hypot(mx, mz) > 1e-4 && glance(this, q, mx, mz);
+      if (slid) {   // a glancing hit: slide along the wall, keeping the speed along it (cos of the angle), the nose turned towards it
+        const [x, z, a, s, gg] = slid; this.x = x; this.z = z; g = gg; this.v *= Math.cos(a); this.sx *= Math.cos(a); this.sz *= Math.cos(a); this.spin = 0;
+        const h = q.h - s * a * 0.5; this.h = this.ground(x, z, this.gy, h)?.blocked ? q.h : h;
+        const dv = sp * Math.sin(a), fx = -Math.sin(q.h) * dir, fz = -Math.cos(q.h) * dir;
+        if (dv > 1.5) this.hit({ kind: 'wall', dv: dv * 1.2, px: this.x + fx * hl, pz: this.z + fz * hl, nx: -fx, nz: -fz });
+      } else {   // head on: back to the last free pose, small bounce
+        bounced = true; this.x = q.x; this.z = q.z; this.h = q.h; const fx = -Math.sin(this.h) * dir, fz = -Math.cos(this.h) * dir;
+        this.v *= -0.2; this.sx = this.sz = this.spin = 0;
+        if (sp > 1.5) { this.hit({ kind: 'wall', dv: sp * 1.2, px: this.x + fx * hl, pz: this.z + fz * hl, nx: -fx, nz: -fz }); if (p.lean && sp > 7 && !this.tum) this.tumble((Math.random() < 0.5 ? -1 : 1) * 3); }
+      }
+    }
+    if (!bounced) {
       this.gy = g?.y ?? g; this.ceil = g?.ceil ?? Infinity;
       if (p.k || p.wheelbase) wh = this.wheels();
     }
@@ -99,6 +110,17 @@ export class Car {
     const q = this.prev, l = (u, w) => u + (w - u) * a, wh = l(q.wh, this.wh), th = 0.6 * wh, L = (this.p.wheelbase ?? 2) / 2, back = L * (1 - Math.cos(th)), h = l(q.h, this.h);   // wheelie: nose up about the rear wheel
     return { x: l(q.x, this.x) + Math.sin(h) * back, y: l(q.y, this.y) + l(q.bob, this.bob) + l(q.lift, this.lift) + L * Math.sin(th), z: l(q.z, this.z) + Math.cos(h) * back, h, roll: l(q.roll, this.roll), pitch: l(q.pitch, this.pitch) - th };
   }
+}
+
+/** a blocked move (mx, mz) from pose q: the same move turned by up to 75 degrees either way and shortened by cos, the first that is free
+ *  -> [x, z, angle, side, ground] or null (head on) */
+const GLANCE = [0.12, 0.26, 0.45, 0.65, 0.9, 1.15, 1.31];
+function glance(car, q, mx, mz) {
+  for (const a of GLANCE) for (const s of [1, -1]) {
+    const c = Math.cos(a), cs = Math.cos(a * s), sn = Math.sin(a * s), x = q.x + (mx * cs - mz * sn) * c, z = q.z + (mx * sn + mz * cs) * c, g = car.ground(x, z, car.gy, q.h);
+    if (!g?.blocked) return [x, z, a, s, g];
+  }
+  return null;
 }
 
 /** one fixed step of a Car / Heli in substeps of < 0.5 m (the wall test samples a 1 m grid: sim/walls.js), interpolating over the whole step */
