@@ -1,0 +1,9 @@
+{
+  "name": "ATLAS · Chiclana",
+  "short_name": "ATLAS Chiclana",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#22223b",
+  "theme_color": "#22223b"
+}

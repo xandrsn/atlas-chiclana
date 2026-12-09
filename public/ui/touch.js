@@ -1,5 +1,5 @@
-// Phone / tablet controls, landscape only. Full screen + landscape lock on the first tap (browsers only allow it from a tap: a "Toca para
-// jugar" screen asks for it at load and whenever full screen is left); held upright, a screen asks to turn the phone (iPhone has no lock).
+// Phone / tablet controls, landscape only (ui/landscape.js turns the page when the phone is upright). Full screen + landscape lock on the
+// first tap where the browser allows it (Android), and a full screen button by the pause one.
 // Left part: a floating stick (appears under the thumb) to walk, drive and fly; pushed to the rim on foot = run. The rest: drag to look.
 // Right thumb: an arc of round buttons whose jobs change with what the player is in (on foot / car / helicopter / tram).
 // Everything goes through input/keys.js as a virtual gamepad + look pixels + edge actions, so the sim does not know about touch.
@@ -98,25 +98,22 @@ export function makeTouch({ play, pause }) {
   onLang(() => { kind = '?'; label(); });
   addEventListener('blur', release); document.addEventListener('visibilitychange', release);
 
-  // ---- full screen + landscape: only a tap may ask for it, so a screen asks for the tap (at load, and after leaving full screen)
+  // ---- full screen: a button next to pause (the first tap already asks for it where the browser allows: Android). An iPhone has no
+  // full screen for web pages: the button explains the home-screen app instead (no browser bars). Landscape is ui/landscape.js either way.
   const canFS = !!(de.requestFullscreen || de.webkitRequestFullscreen);
-  const gate = mk('v2k-gate'); gate.innerHTML = '<div>⛶</div><p>Toca para jugar</p><small>Pantalla completa y en horizontal</small>'; translate(gate);
-  gate.addEventListener('click', () => goFull(orient));
+  const bFull = mk('v2k-b v2k-p', top, 'button'); bFull.type = 'button'; bFull.textContent = '⛶'; bFull.setAttribute('aria-label', t('Pantalla completa'));
+  const tip = mk('v2k-tip'); tip.hidden = true; tip.addEventListener('click', () => { tip.hidden = true; });
+  bFull.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); });
+  bFull.addEventListener('click', () => {
+    if (canFS) { if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}); else goFull(); return; }
+    tip.textContent = t('En iPhone la web no puede ponerse en pantalla completa: toca Compartir y «Añadir a pantalla de inicio», y abre el juego desde ese icono (sin barras).'); tip.hidden = false;
+    clearTimeout(tip.t); tip.t = setTimeout(() => { tip.hidden = true; }, 9000);
+  });
+  const fsBtn = () => { bFull.hidden = canFS && fsOn(); };   // already full screen: nothing to ask (leaving it: the system gesture)
+  document.addEventListener('fullscreenchange', fsBtn); document.addEventListener('webkitfullscreenchange', fsBtn); fsBtn();
 
-  // ---- held upright: the game waits under a "turn your phone" screen (also where the lock is not possible: iPhone)
-  const rot = mk('v2k-rot'); rot.innerHTML = '<div>📱</div><p>Gira el móvil en horizontal</p>'; translate(rot);
-  let held = false;   // paused by the rotate screen, resumed when the phone is turned back
-  function orient() {
-    const upright = innerHeight > innerWidth; rot.hidden = !upright; gate.hidden = !canFS || fsOn();
-    const block = upright || !gate.hidden;
-    if (block && !pause.paused) { pause.pause(true); held = true; }
-    else if (!block && held) { held = false; if (!document.querySelector('.v2tut')) pause.resume(); }   // the tutorial resumes on its own button
-  }
-  addEventListener('resize', orient); screen.orientation?.addEventListener?.('change', orient);
-  document.addEventListener('fullscreenchange', orient); document.addEventListener('webkitfullscreenchange', orient);
-
-  const tick = () => { requestAnimationFrame(tick); label(); const p = pause.paused || !rot.hidden || !gate.hidden; pad.hidden = btns.hidden = top.hidden = p; if (p && (sid !== null || lid !== null)) release(); };
-  requestAnimationFrame(tick); orient();
+  const tick = () => { requestAnimationFrame(tick); label(); const p = pause.paused; pad.hidden = btns.hidden = top.hidden = p; if (p && (sid !== null || lid !== null)) release(); };
+  requestAnimationFrame(tick);
 
   // ---- pause menu extras: the cheats (no keyboard to type them) and the credits (hidden while playing)
   const main = pause.el.querySelector('.v2p-main'), offEl = main.querySelector('.v2p-off');

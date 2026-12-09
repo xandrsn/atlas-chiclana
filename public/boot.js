@@ -8,6 +8,7 @@ import { Car, fixedStep } from './sim/car.js';
 import { Ground, groundFn, CAR, FOOT } from './sim/ground.js';
 import { onKey, onAction, setControls, touchUI } from './input/keys.js';
 import { makeTouch, armFullscreen } from './ui/touch.js';
+import { forceLandscape } from './ui/landscape.js';
 import { makePlay } from './sim/play.js';
 import { vehicleName } from './sim/vehicles.js';
 import { Pause, frameClock } from './ui/pause.js';
@@ -29,7 +30,7 @@ const qs = new URLSearchParams(location.search), $ = id => document.getElementBy
 showLoading(); translate(document.body); setProgress(0, t('Leyendo configuración…'));
 const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
 const [cfg, qual, tc, ctl, maps] = await Promise.all([get('/data/v2.json'), get('/data/quality.json'), get('/data/timecyc.json'), get('/data/controls.json'), get('/data/maps.json')]);
-setControls(ctl, () => document.pointerLockElement === $('c')); armFullscreen();   // phones: the first tap (even on the loading screen) goes full screen, landscape
+setControls(ctl, () => document.pointerLockElement === $('c')); forceLandscape(); armFullscreen();   // phones: drawn in landscape even held upright (ui/landscape.js); the first tap (even on the loading screen) goes full screen, landscape
 let qKey = qs.get('q'); try { qKey ||= localStorage.getItem('v2.q'); } catch {} if (!qual.presets[qKey]) qKey = touchUI && qual.presets.bajo ? 'bajo' : qual.default;   // phones start light; the pause menu raises it
 for (const k in maps.maps) if (maps.enabled && !maps.enabled.includes(k)) delete maps.maps[k];   // data/maps.json "enabled": temporarily playable maps (picker and ?map= follow it)
 const mapId = maps.maps[qs.get('map')] ? qs.get('map') : maps.default;   // ?map=madrid ; another map = reload (one map in memory)

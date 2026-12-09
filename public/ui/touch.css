@@ -1,6 +1,6 @@
 /* Touch controls (ui/touch.js). Same palette as the pause menu. Landscape phone. */
 body.v2-touch { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.v2k[hidden], .v2k-btns[hidden], .v2k-top[hidden], .v2k-rot[hidden], .v2k-gate[hidden], .v2k-b[hidden] { display: none !important; }
+.v2k[hidden], .v2k-btns[hidden], .v2k-top[hidden], .v2k-b[hidden] { display: none !important; }
 .v2k { position: fixed; inset: 0; z-index: 3; touch-action: none; }
 .v2k-base { position: fixed; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 3px solid rgba(251, 246, 236, .55); background: rgba(34, 34, 59, .28); display: none; pointer-events: none; }
 .v2k-base.on { display: block; }
@@ -19,12 +19,9 @@ body.v2-touch { touch-action: none; overscroll-behavior: none; -webkit-user-sele
 .v2k-top { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 6; }
 .v2k-p { position: static; width: 46px; height: 40px; border-radius: 999px; font-size: 13px; }
 
-/* full screen + landscape, asked with a tap; and the "turn your phone" screen */
-.v2k-gate, .v2k-rot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px; text-align: center; background: #22223b; color: #f2c14e; font: 700 20px Verdana, sans-serif; }
-.v2k-gate { z-index: 50; cursor: pointer; } .v2k-rot { z-index: 45; }
-.v2k-gate div, .v2k-rot div { font-size: 56px; line-height: 1; } .v2k-rot div { transform: rotate(90deg); }
-.v2k-gate p, .v2k-rot p { margin: 8px 0 0; } .v2k-gate small { color: #fbf6ec; font-weight: 400; font-size: 13px; opacity: .8; }
-.v2k-gate p { padding: 12px 26px; background: #f2c14e; color: #22223b; box-shadow: 0 5px 0 #c8553d; }
+.v2k-top { display: flex; gap: 8px; }
+.v2k-tip { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); z-index: 30; width: min(460px, 86%); padding: 10px 14px; background: #22223b; color: #fbf6ec; border: 2px solid #f2c14e; box-shadow: 0 4px 0 #c8553d; font: 400 13px/1.45 Verdana, sans-serif; }
+.v2k-tip[hidden] { display: none; }
 .v2k-credit { margin: 14px 0 0; font: 400 11px/1.45 Verdana, sans-serif; opacity: .8; } .v2k-credit a { color: #f2c14e; }
 
 /* the desktop HUD on a phone: no keyboard help, credits live in the pause menu, the readouts shrink */
