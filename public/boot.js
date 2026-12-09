@@ -34,7 +34,8 @@ setControls(ctl, () => document.pointerLockElement === $('c')); forceLandscape()
 let qKey = qs.get('q'); try { qKey ||= localStorage.getItem('v2.q'); } catch {} if (!qual.presets[qKey]) qKey = touchUI && qual.presets.bajo ? 'bajo' : qual.default;   // phones start light; the pause menu raises it
 for (const k in maps.maps) if (maps.enabled && !maps.enabled.includes(k)) delete maps.maps[k];   // data/maps.json "enabled": temporarily playable maps (picker and ?map= follow it)
 const mapId = maps.maps[qs.get('map')] ? qs.get('map') : maps.default;   // ?map=madrid ; another map = reload (one map in memory)
-const Q = qual.presets[qKey], base = `/data/cells/${mapId}/`;
+// phones: the preset, tuned for a phone's main thread (GPU uploads one mesh per frame, the near LOD and the trees closer in, fewer people)
+const Q = touchUI ? { ...qual.presets[qKey], uploadsPerFrame: 1, lodDist: Math.min(qual.presets[qKey].lodDist, 180), treeDist: Math.min(qual.presets[qKey].treeDist, 120), peds: Math.min(qual.presets[qKey].peds, 10) } : qual.presets[qKey], base = `/data/cells/${mapId}/`;
 setProgress(0.05, t('Cargando índice de celdas…')); const index = await get(base + 'index.json');
 const go = (map, spawn) => { showLoading(); setProgress(0, t('Viajando…')); const u = new URLSearchParams(location.search); u.set('map', map); u.set('spawn', spawn); location.search = u; };
 const pick = () => mapPicker({ maps, map: mapId, spawn: qs.get('spawn') || index.defaultSpawn, get, go });   // map + spawn selector (ui/mappick.js)
@@ -146,7 +147,9 @@ renderer.setAnimationLoop(now => {
   if (ready && tr) tr.update();
   time.update(dt); if (time.clock !== clockTxt) $('clock').textContent = (clockTxt = time.clock) + ' · ' + t(time.s.band);
   const veh = t(vehicleName(play.vehicle)); if (veh !== vehTxt) $('veh').textContent = vehTxt = veh;
-  if (ready && perf.gpuMs !== null && now - resT > 1500) { resT = now; const s = nextScale(resScale, perf.gpuMs); if (s !== resScale) { resScale = s; renderer.setPixelRatio(pixels() * s); } }   // a busy GPU draws fewer pixels
+  // no GPU timer (iPhone): phones go by the frame time instead (a 60 Hz frame is 16.7 ms: above 20 ms draw fewer pixels, below 15 ms more)
+  const gms = perf.gpuMs ?? (touchUI ? perf.frameMs - 6 : null);
+  if (ready && gms !== null && now - resT > 1500) { resT = now; const s = nextScale(resScale, gms); if (s !== resScale) { resScale = s; renderer.setPixelRatio(pixels() * s); } }   // a busy GPU draws fewer pixels
   perf.time('render', () => { perf.beginGpu(); shadows.update(renderer, cam, dt, play.lamps(canvas.height / (2 * Math.tan(cam.fov * Math.PI / 360)), focus)); renderer.render(scene, cam); perf.endGpu(); });
   perf.frame(now);
 });

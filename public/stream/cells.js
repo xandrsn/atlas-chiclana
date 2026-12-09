@@ -9,12 +9,16 @@ export class Cells {
     this.S = index.cell; this.step = index.groundStep; this.all = index.cells.map(c => ({ ...c, st: 'none', lod: -1, seen: 0, d: 1e9 }));
     this.byKey = new Map(this.all.map(c => [c.i + ',' + c.j, c])); this.byFile = new Map(this.all.map(c => [c.file, c]));
     this.workers = [0, 1].map(() => { const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); w.onmessage = e => this.onLoaded(e.data); return w; });
-    this.inflight = 0; this.ready = []; this.frame = 0; this.lastX = 1e9; this.lastZ = 1e9; this.wid = 0;
+    this.inflight = 0; this.ready = []; this.wait = new Set(); this.up = 0; this.frame = 0; this.lastX = 1e9; this.lastZ = 1e9; this.wid = 0;
     this.stats = { resident: 0, lod0: 0, lod1: 0, trees: 0, inflight: 0, queued: 0, loaded: 0, evicted: 0, applyMax: 0, applyLast: 0, bytes: 0, errors: 0 };
   }
   dist(c, x, z) { const x0 = c.i * this.S, z0 = c.j * this.S, dx = Math.max(x0 - x, 0, x - x0 - this.S), dz = Math.max(z0 - z, 0, z - z0 - this.S); return Math.hypot(dx, dz); }
   update(x, z) {
     const Q = this.Q, s = this.stats; this.frame++;
+    // GPU uploads: a mesh's buffers go to the GPU at its first draw (several MB for a near cell). Q.uploadsPerFrame (phones) caps how many
+    // meshes may appear for the first time per frame; the others wait (the far LOD stays on screen meanwhile). Unset: no cap.
+    this.up = Q.uploadsPerFrame ?? Infinity;
+    if (this.wait.size) { const w = [...this.wait]; this.wait.clear(); for (const c of w) if (c.st === 'live') this.show(c); }
     if (Math.hypot(x - this.lastX, z - this.lastZ) > 8 || this.frame % 15 === 0) {   // re-plan only when moved or every 15 frames
       this.lastX = x; this.lastZ = z;
       const want = [];
@@ -50,12 +54,15 @@ export class Cells {
     });
     c.hm = d.hm; c.N = d.N; c.decks = d.decks; c.walls = d.walls; c.roof = d.roof; c.st = 'live'; this.show(c); this.count();
   }
+  /** may mesh m appear now? (first appearance = GPU upload, counted against this frame's budget) */
+  fresh(m, c) { if (m.up) return true; if (this.up > 0) { this.up--; return m.up = true; } this.wait.add(c); return false; }
   show(c) {
-    const on = c.want >= 0; c.meshes[0].visible = on && c.want === 0; c.meshes[1].visible = on && c.want === 1;
+    const on = c.want >= 0, k = on ? c.want : -1;
+    if (k < 0 || this.fresh(c.meshes[k], c)) { c.meshes[0].visible = k === 0; c.meshes[1].visible = k === 1; }   // else: what is on screen stays a frame longer
     const tOn = on && c.d < this.Q.treeDist, d = c.data;
     if (tOn && !c.tmesh && !c.treeReq && d?.nT) { c.treeReq = true; this.workers[this.wid++ % 2].postMessage({ id: c.file, trees: d.trees.slice(), opt: { yOff: d.yOff, qxz: d.qxz, qy: d.qy, sun: this.sun } }); }
     else if (c.tmesh && c.d > this.Q.treeDist + this.S) this.dropTrees(c);   // one cell of hysteresis: tree meshes only live near the player
-    if (c.tmesh) c.tmesh.visible = tOn;
+    if (c.tmesh) c.tmesh.visible = tOn && this.fresh(c.tmesh, c);
   }
   /** merged tree mesh of a cell (built in the worker from the baked records, render/trees.js): one draw call, the tree material */
   onTrees(m) {

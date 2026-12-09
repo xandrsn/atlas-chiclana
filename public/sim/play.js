@@ -139,14 +139,14 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
   const lights = new Lights(scene, mats);
   let sitT = 0;   // getting in: a short seated pose by the door, then the walker is hidden
   const enter = v => { inV = v; sitT = 0.35; cam.c = camFor(C.camera, v.spec); };
-  const exit = () => {
+  const exit = (then = () => {}) => {   // then: once the player stands outside (after the door animation)
     const s = inV.sim; if (Math.abs(s.v) > P.exitMaxSpeed || s.landed === false || inV.kind === 'tram' && s.cur.doors < 0.5) return;   // the helicopter: once on the ground; the tram: doors open
     const side = inV.kind === 'heli' || inV.kind === 'tram' ? 2.2 : 1.7, back = (inV.spec.dims?.length ?? 4.4) / 2 + 0.8, c = Math.cos(s.h), n = Math.sin(s.h);
     // driver's door (left side), else the right side, behind, in front: the first spot that is not in a wall; none (a tight alley): stay in
     const spot = [[-c * side, n * side], [c * side, -n * side], [n * back, c * back], [-n * back, -c * back]].map(([a, b]) => [s.x + a, s.z + b]).find(([x, z]) => { const g = player.ground(x, z, s.y); return !g?.blocked && (inV === vehicles[0] || Math.abs((g?.y ?? g) - s.y) < 1.5); });   // the tram: only onto a platform at its floor
-    if (inV === vehicles[0] && board.out(inV, () => {})) { inV = null; ped.visible = true; cam.c = C.camera; return; }   // animated: open the door, step out, close it (sim/board.js)
+    if (inV === vehicles[0] && board.out(inV, then)) { inV = null; ped.visible = true; cam.c = C.camera; return; }   // animated: open the door, step out, close it (sim/board.js)
     if (!spot) return;
-    player.place(spot[0], spot[1], s.h, s.y); inV = null; ped.visible = pShadow.visible = true; cam.c = C.camera;
+    player.place(spot[0], spot[1], s.h, s.y); inV = null; ped.visible = pShadow.visible = true; cam.c = C.camera; then();
   };
   onAction('enter', () => {
     if (paused() || board.busy) return;
@@ -217,7 +217,7 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
     /** place the player next to the first vehicle (spawn / after the ground loaded) */
     spawn() { const s = car; player.place(s.x - Math.cos(s.h) * 2.5, s.z + Math.sin(s.h) * 2.5, s.h, s.y); cam.reset(s.h); placeHeli(); },
     enter: i => { if (!inV) enter(vehicles[i]); },
-    exit: () => { if (inV) exit(); },
+    exit: then => { if (inV) exit(then); else then?.(); },
     /** fixed step; drive overrides the controls of the occupied vehicle (autopilot) */
     step(h, drive) {
       const a = actions(), T = (x, z) => cells.ground.terrain(x, z);

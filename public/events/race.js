@@ -100,9 +100,12 @@ export class Race {
   }
   /** «Ir a la salida»: the player's car (or the one they are in) to the back of the grid, behind the loading screen */
   goStart() {
-    const p = this.play, [x, z, h] = along(this.P, this.step, ...slot(SLOTS - 1, this.sLine)); if (p.inCar && p.inKind !== 'car') return;
-    if (p.inKind === 'car') p.current.place(x, z, h);
-    this.teleport(x, z, h, () => { if (p.inKind === 'car') p.current.place(x, z, h); else { p.vehicles[0].sim.place(x, z, h); p.enter(0); } });
+    // on foot on the start line; the player's own car waits on its grid slot (the last one) behind, to walk to and get in
+    const p = this.play, [cx, cz, ch] = along(this.P, this.step, ...slot(SLOTS - 1, this.sLine)), [x, z, h] = along(this.P, this.step, this.sLine, 0);
+    if (p.inCar && p.inKind !== 'car') return;   // helicopter / tram: land or get off first
+    if (p.inKind === 'car') p.current.place(cx, cz, ch);   // the streaming follows the car while it is driven
+    const onLine = () => { p.player.place(x, z, h); p.cam.reset(h); };
+    this.teleport(cx, cz, ch, () => { const c = p.vehicles[0].sim; c.place(cx, cz, ch); c.v = 0; p.exit(onLine); });
   }
   say(s, secs = 0) { this.msgT = secs; if (s === this.txt) return; this.txt = s; this.el.textContent = s; this.el.hidden = !s; }
   stop(why) { this.st = 'idle'; this.say(why || '', why ? 4 : 0); }

@@ -59,7 +59,7 @@ export async function makeRadar({ map, play, cam, pause, index, transit, net, ra
   const css = (el, s) => { el.style.cssText = s; return el; };
 
   // ---- radar: N px canvas, a disc of the raster around the focus, rotated so the camera's forward is up
-  const N = 210, D = touchUI ? 96 : N, rc = css(document.createElement('canvas'), `position:fixed;left:${touchUI ? 'calc(8px + var(--sl, 0px))' : '18px'};${touchUI ? 'top:calc(6px + var(--st, 0px))' : 'bottom:18px'};width:${D}px;height:${D}px;border-radius:50%;border:4px solid ${NAVY};box-shadow:0 4px 0 ${RED},0 6px 16px #0006;z-index:4;pointer-events:none;background:${OUT}`);
+  const N = touchUI ? 120 : 210, D = touchUI ? 96 : N, rc = css(document.createElement('canvas'), `position:fixed;left:${touchUI ? 'calc(8px + var(--sl, 0px))' : '18px'};${touchUI ? 'top:calc(6px + var(--st, 0px))' : 'bottom:18px'};width:${D}px;height:${D}px;border-radius:50%;border:4px solid ${NAVY};box-shadow:0 4px 0 ${RED},0 6px 16px #0006;z-index:4;pointer-events:none;background:${OUT}`);
   rc.width = rc.height = N; rc.setAttribute('aria-hidden', 'true'); document.body.appendChild(rc);
   if (touchUI) { rc.style.pointerEvents = 'auto'; rc.style.zIndex = '7'; rc.addEventListener('click', () => { if (!pause.paused) pause.pause(); show(true); }); }   // phones: top left, small, a tap opens the map
   const rg = rc.getContext('2d'), img = rg.createImageData(N, N), px32 = new Uint32Array(img.data.buffer), dir = cam.position.clone();   // a Vector3 scratch (getWorldDirection needs one)
