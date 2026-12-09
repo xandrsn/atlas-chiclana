@@ -7,7 +7,7 @@ body.v2-touch { touch-action: none; overscroll-behavior: none; -webkit-user-sele
 .v2k-knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(242, 193, 78, .85); box-shadow: 0 3px 0 #c8553d; }
 
 /* right thumb: an arc of round buttons anchored to the bottom right corner (a under the thumb, b left, c above, d between, e top) */
-.v2k-btns { position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); width: 230px; height: 230px; z-index: 6; pointer-events: none; }
+.v2k-btns { position: fixed; right: calc(10px + var(--sr, 0px)); bottom: calc(10px + var(--sb, 0px)); width: 230px; height: 230px; z-index: 6; pointer-events: none; }
 .v2k-b { position: absolute; pointer-events: auto; touch-action: none; display: flex; align-items: center; justify-content: center; padding: 4px; box-sizing: border-box; border-radius: 50%;
   font: 700 12px/1.1 Verdana, Geneva, sans-serif; text-align: center; color: #fbf6ec; background: rgba(34, 34, 59, .7); border: 2px solid #fbf6ec; }
 .v2k-b.held { background: #c8553d; color: #fbf6ec; transform: scale(.94); }
@@ -16,27 +16,36 @@ body.v2-touch { touch-action: none; overscroll-behavior: none; -webkit-user-sele
 .v2k-sc { right: 14px; bottom: 104px; width: 70px; height: 70px; }
 .v2k-sd { right: 92px; bottom: 84px; width: 58px; height: 58px; font-size: 10px; }
 .v2k-se { right: 24px; bottom: 184px; width: 50px; height: 50px; font-size: 9px; }
-.v2k-top { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 6; }
-.v2k-p { position: static; width: 46px; height: 40px; border-radius: 999px; font-size: 13px; }
-
-.v2k-top { display: flex; gap: 8px; }
-.v2k-tip { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); z-index: 30; width: min(460px, 86%); padding: 10px 14px; background: #22223b; color: #fbf6ec; border: 2px solid #f2c14e; box-shadow: 0 4px 0 #c8553d; font: 400 13px/1.45 Verdana, sans-serif; }
+.v2k-top { position: fixed; left: 50%; top: calc(4px + var(--st, 0px)); transform: translateX(-50%); z-index: 6; display: flex; gap: 6px; }
+.v2k-p { position: static; width: 34px; height: 26px; border-radius: 999px; font-size: 11px; border-width: 1.5px; background: rgba(34, 34, 59, .55); }
+.v2k-tip { position: fixed; left: 50%; top: calc(36px + var(--st, 0px)); transform: translateX(-50%); z-index: 30; width: min(460px, 86%); padding: 10px 14px; background: #22223b; color: #fbf6ec; border: 2px solid #f2c14e; box-shadow: 0 4px 0 #c8553d; font: 400 13px/1.45 Verdana, sans-serif; }
 .v2k-tip[hidden] { display: none; }
 .v2k-credit { margin: 14px 0 0; font: 400 11px/1.45 Verdana, sans-serif; opacity: .8; } .v2k-credit a { color: #f2c14e; }
 
-/* the desktop HUD on a phone: no keyboard help, credits live in the pause menu, the readouts shrink */
-body.v2-touch #help, body.v2-touch #credit { display: none; }
-body.v2-touch #clock { top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); font-size: 13px; }
-body.v2-touch #veh { top: calc(36px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); font-size: 11px; }
-body.v2-touch #net { top: calc(62px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); font-size: 10px; }
-body.v2-touch #spd { right: auto !important; bottom: auto !important; left: 50%; top: calc(54px + env(safe-area-inset-top)); transform: translateX(-50%); font-size: 15px !important; padding: 2px 10px !important; }   /* the speedometer leaves the corner to the pedals */
-body.v2-touch .v2p-box { padding: 14px 14px 18px; }
-body.v2-touch .v2p h2 { font-size: 24px; margin-bottom: 8px; }
-body.v2-touch .v2p input[type=range] { max-width: 50%; }
-@media (orientation: landscape) and (max-height: 500px) {
-  body.v2-touch .v2p { padding: 8px; }
-  body.v2-touch .v2p-main { grid-template-columns: 1fr 1fr; gap: 8px 14px; }
-  body.v2-touch .v2p-main > .v2p-go, body.v2-touch .v2p-ev { grid-column: 1 / -1; }
-  body.v2-touch .v2p-box { width: min(760px, 100%); }
-  body.v2-touch .v2tut-grid { grid-template-columns: 1fr 1fr; gap: 10px 20px; }
-}
+/* the desktop HUD on a phone: no keyboard help, credits live in the pause menu, small readouts in the corners */
+body.v2-touch #help, body.v2-touch #credit, body.v2-touch .v2p-off { display: none; }
+body.v2-touch #clock { top: calc(4px + var(--st)); right: calc(6px + var(--sr)); padding: 1px 6px; font-size: 11px; }
+body.v2-touch #veh { top: calc(26px + var(--st)); right: calc(6px + var(--sr)); padding: 1px 6px; font-size: 10px; }
+body.v2-touch #net { top: calc(46px + var(--st)); right: calc(6px + var(--sr)); padding: 1px 6px; font-size: 9px; }
+body.v2-touch #race { top: calc(36px + var(--st)) !important; font-size: 12px !important; line-height: 1.35 !important; padding: 2px 10px !important; box-shadow: 2px 2px 0 #f2c14e !important; max-width: 46%; }
+body.v2-touch #spd { right: auto !important; top: auto !important; left: 50%; bottom: calc(8px + var(--sb)) !important; transform: translateX(-50%); font-size: 13px !important; padding: 1px 8px !important; box-shadow: 2px 2px 0 #c8553d !important; }   /* the corner belongs to the pedals */
+body.v2-touch .v2k-credit { margin-top: 8px; font-size: 10px; }
+
+/* pause menu, how to play, transport screens: compact, two columns, scrolling inside the screen */
+body.v2-touch .v2p { padding: calc(6px + var(--st)) calc(6px + var(--sr)) calc(6px + var(--sb)) calc(6px + var(--sl)); font-size: 12px; line-height: 1.3; }
+body.v2-touch .v2p-box { width: min(720px, 100%); max-height: 100%; padding: 10px 12px 12px; box-shadow: 0 3px 0 #c8553d; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+body.v2-touch .v2p h2 { font-size: 18px; margin: 0 0 8px; text-shadow: 2px 2px 0 #c8553d; }
+body.v2-touch .v2p-main { grid-template-columns: 1fr 1fr; gap: 6px 12px; align-items: center; }
+body.v2-touch .v2p-main > .v2p-go, body.v2-touch .v2p-ev { grid-column: 1 / -1; }
+body.v2-touch .v2p button, body.v2-touch .v2p select { padding: 5px 8px; border-width: 1.5px; }
+body.v2-touch .v2p .v2p-go { font-size: 14px; }
+body.v2-touch .v2p label { gap: 8px; }
+body.v2-touch .v2p input:not([type]) { width: 9em; padding: 3px 6px; }
+body.v2-touch .v2p input[type=range] { max-width: 48%; }
+body.v2-touch .v2p .v2-lang button { padding: 3px 9px; }
+body.v2-touch .v2p-help { margin-top: 8px; } body.v2-touch .v2p-help table { font-size: 11px; }
+body.v2-touch .v2tut .v2p-box { width: min(760px, 100%); } body.v2-touch .v2tut p { margin-bottom: 8px; font-size: 11px; }
+body.v2-touch .v2tut-grid { grid-template-columns: 1fr 1fr; gap: 6px 18px; margin-bottom: 10px; }
+body.v2-touch .v2tut h3 { margin-bottom: 4px; font-size: 12px; } body.v2-touch .v2tut dl { gap: 4px 8px; font-size: 11px; }
+body.v2-touch .v2tut kbd { padding: 1px 4px; font-size: 10px; border-bottom-width: 3px; }
+body.v2-touch .v2t .v2p-box { width: min(760px, 100%); } body.v2-touch .v2t h2 { font-size: 18px; }
