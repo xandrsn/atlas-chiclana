@@ -34,7 +34,7 @@ const pad = () => { const p = globalThis.navigator?.getGamepads?.(); if (p) for 
 let snap = null;
 /** call once per frame: polls the gamepad (edge buttons fire onAction) and returns the held actions */
 export function poll() {
-  const g = pad(); snap = mapActions(C, down, g);
+  const g = pad(); snap = mapActions(C, down, g || (touchUI ? vpad : null));   // a real pad wins over the touch one
   if (g) {
     for (const [name, i] of Object.entries(C.gamepad.buttons)) { const p = !!g.buttons[i]?.pressed; if (p && !padPrev[i]) fire(name); padPrev[i] = p; }
   }
@@ -46,6 +46,8 @@ export const drive = () => { const a = actions(); return { throttle: a.throttle,
 export function takeLook() { const r = { ...look }; look.dx = look.dy = look.wheel = 0; return r; }
 export function onAction(name, fn) { if (!handlers.has(name)) handlers.set(name, []); handlers.get(name).push(fn); }
 const fire = name => (handlers.get(name) || []).forEach(f => f());
+/** fire an edge action as if its key were pressed (touch buttons) */
+export const trigger = name => fire(name);
 /** kept for code that binds a raw key (F3 panel) */
 export const onKey = (code, fn) => on('keydown', e => { if (e.code === code) { e.preventDefault(); fn(); } });
 
@@ -66,3 +68,16 @@ let lockT = -1e9; const clampPx = v => Math.max(-200, Math.min(200, v || 0));
 globalThis.document?.addEventListener('pointerlockchange', () => { lockT = performance.now(); look.dx = look.dy = 0; down.clear(); });
 on('mousemove', e => { if (locked() && performance.now() - lockT > 60) { look.dx += clampPx(e.movementX); look.dy += clampPx(e.movementY); } });
 on('wheel', e => { if (C) look.wheel += Math.sign(e.deltaY); }, { passive: true });
+
+// Touch (ui/touch.js): a virtual gamepad that goes through mapActions like a real one, plus finger drags as look pixels.
+// On by default on phones / tablets (coarse pointer); ?touch forces it on a PC, ?touch=0 off.
+const tq = new URLSearchParams(globalThis.location?.search || '').get('touch');
+export const touchUI = tq !== null ? tq !== '0' : !!globalThis.matchMedia?.('(pointer: coarse)').matches && !globalThis.matchMedia?.('(pointer: fine)').matches;
+const vpad = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+const vset = (i, v) => { const b = vpad.buttons[i]; if (b) { b.value = v; b.pressed = v > 0.5; } };
+/** left stick, -1..1 (y down, as a gamepad): also throttle (up) / brake (down) in a vehicle */
+export function touchStick(x, y) { vpad.axes[0] = x; vpad.axes[1] = y; vset(C.gamepad.buttons.throttle, Math.max(0, -y)); vset(C.gamepad.buttons.brake, Math.max(0, y)); }
+/** held touch button: name of controls.json gamepad.buttons (jump, run), v 0..1 */
+export const touchButton = (name, v) => vset(C.gamepad.buttons[name], v);
+/** finger drag on the look area, CSS pixels; scaled so a swipe across a phone turns about 100 degrees with the default sensitivity */
+export function touchLook(dx, dy) { look.dx += clampPx(dx * 2); look.dy += clampPx(dy * 2); }

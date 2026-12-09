@@ -23,6 +23,10 @@ The local version runs with `npm start` (a small Node server). The web build run
 
 Your own map: `npm run generate -- --lat 36.41 --lon -6.15 --radius 3 --name mymap` in https://github.com/xandrsn/atlas-generator.
 
+## Phones
+
+On a touch screen (portrait) the game shows its own controls (`public/ui/touch.js`): drag on the lower left to walk, drive or fly (push to the rim on foot to run), drag anywhere else to look, buttons on the right for jump / brake, get in / out and flip, tap the radar for the map, and the pause button for the menu (cheats, full screen). Phones start on the low quality preset. `?touch` forces these controls on a PC, `?touch=0` turns them off.
+
 ## Run locally
 
 Open `public/index.html` through any static file server, or deploy the repo as is (`vercel.json` serves `public/`). Three.js is loaded from jsDelivr at a pinned version (0.170.0).

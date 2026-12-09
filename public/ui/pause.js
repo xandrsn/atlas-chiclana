@@ -1,6 +1,6 @@
 // Pause menu + pointer lock. Click on the canvas = capture the mouse (and resume); Esc / losing the lock / window blur = pause and
 // release the mouse. While paused the game loop gets dt = 0 (frameClock), so the fixed 60 Hz step stops and no time piles up.
-import { onAction, controls } from '../input/keys.js';
+import { onAction, controls, touchUI } from '../input/keys.js';
 import { langSwitch, translate } from './i18n.js';
 
 /** pure: real frame time -> game dt; 0 while paused and no catch-up jump on resume */
@@ -51,7 +51,7 @@ export class Pause {
       </div>
     </div>`;
     el.querySelector('.v2p-row').append(langSwitch()); document.body.appendChild(translate(el));
-    this.hint = document.createElement('div'); this.hint.className = 'v2p-hint'; this.hint.textContent = 'Clic para capturar el ratón · Esc pausa'; document.body.appendChild(translate(this.hint));
+    this.hint = document.createElement('div'); this.hint.className = 'v2p-hint'; this.hint.textContent = 'Clic para capturar el ratón · Esc pausa'; document.body.appendChild(translate(this.hint)); if (touchUI) this.hint.hidden = true;   // touch: no mouse to capture (ui/touch.js)
     const $ = a => el.querySelector(`[data-a="${a}"]`);
     $('resume').onclick = () => this.resume();
     $('how').onclick = () => this.onTutorial?.();   // ui/tutorial.js (boot.js)
@@ -68,7 +68,7 @@ export class Pause {
 
     canvas.addEventListener('click', () => { if (!this.locked) this.resume(); });
     document.addEventListener('pointerlockchange', () => {
-      const was = this.locked; this.locked = document.pointerLockElement === canvas; this.hint.hidden = this.locked;
+      const was = this.locked; this.locked = document.pointerLockElement === canvas; this.hint.hidden = this.locked || touchUI;
       if (was && !this.locked && !this.paused) { this.lostAt = performance.now(); this.pause(); }   // Esc while captured lands here
     });
     addEventListener('blur', () => this.pause());
@@ -108,7 +108,8 @@ export class Pause {
   /** bare: frozen without the menu (ui/tutorial.js shows its own screen) */
   pause(bare) { if (this.paused && !bare) return; this.paused = true; this.el.hidden = !!bare; this.hint.hidden = true; if (document.pointerLockElement) document.exitPointerLock(); if (!bare) this.el.querySelector('.v2p-go').focus(); }
   resume() {
-    this.paused = false; this.el.hidden = true; this.hint.hidden = this.locked;
+    this.paused = false; this.el.hidden = true; this.hint.hidden = this.locked || touchUI;
+    if (touchUI) return;   // phones: no pointer lock, the fingers drive the camera
     // Chrome refuses the lock for ~1 s after Esc: ask again once that has passed (the click's user activation still holds), else one more click
     const ask = () => { try { return Promise.resolve(this.canvas.requestPointerLock()); } catch (e) { return Promise.reject(e); } };
     ask().catch(() => setTimeout(() => { if (!this.paused && !this.locked) ask().catch(() => {}); }, 1100));

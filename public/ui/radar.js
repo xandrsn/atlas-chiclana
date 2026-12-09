@@ -1,7 +1,7 @@
 // HUD radar (circle, bottom left, turns with the camera) + full-screen map (pause menu "Mapa" or M: wheel zoom, drag, north up).
 // Both draw the same 4 m raster (data/parking/<map>.radar.bin from scripts/radar_data.mjs: own colours, baked from the map's own data,
 // no tiles) with canvas 2D, plus markers: places (zone spawns), transport stops, helicopters (parked + the player's), the player's car, you.
-import { onKey } from '../input/keys.js';
+import { onKey, touchUI } from '../input/keys.js';
 import { t as tr, translate } from './i18n.js';
 
 // class -> colour (own HUD palette): field, green, sand, marsh, water, urban, building, pedestrian, street, main road, motorway
@@ -59,8 +59,9 @@ export async function makeRadar({ map, play, cam, pause, index, transit, net, ra
   const css = (el, s) => { el.style.cssText = s; return el; };
 
   // ---- radar: N px canvas, a disc of the raster around the focus, rotated so the camera's forward is up
-  const N = 210, rc = css(document.createElement('canvas'), `position:fixed;left:18px;bottom:18px;width:${N}px;height:${N}px;border-radius:50%;border:4px solid ${NAVY};box-shadow:0 4px 0 ${RED},0 6px 16px #0006;z-index:4;pointer-events:none;background:${OUT}`);
+  const N = 210, D = touchUI ? 112 : N, rc = css(document.createElement('canvas'), `position:fixed;left:${touchUI ? 10 : 18}px;${touchUI ? 'top:10px' : 'bottom:18px'};width:${D}px;height:${D}px;border-radius:50%;border:4px solid ${NAVY};box-shadow:0 4px 0 ${RED},0 6px 16px #0006;z-index:4;pointer-events:none;background:${OUT}`);
   rc.width = rc.height = N; rc.setAttribute('aria-hidden', 'true'); document.body.appendChild(rc);
+  if (touchUI) { rc.style.pointerEvents = 'auto'; rc.style.zIndex = '7'; rc.addEventListener('click', () => { if (!pause.paused) pause.pause(); show(true); }); }   // phones: top left, small, a tap opens the map
   const rg = rc.getContext('2d'), img = rg.createImageData(N, N), px32 = new Uint32Array(img.data.buffer), dir = cam.position.clone();   // a Vector3 scratch (getWorldDirection needs one)
   let last = 0;
   const drawRadar = () => {
@@ -83,9 +84,9 @@ export async function makeRadar({ map, play, cam, pause, index, transit, net, ra
   };
 
   // ---- full map: north up, wheel = zoom at the cursor, drag = pan; half-resolution raster + full-resolution markers and names
-  const ov = css(document.createElement('div'), `position:fixed;inset:0;z-index:20;background:${OUT};display:none;cursor:grab;font:600 13px Verdana,sans-serif;color:${CREAM}`);
+  const ov = css(document.createElement('div'), `position:fixed;inset:0;z-index:20;background:${OUT};display:none;cursor:grab;touch-action:none;font:600 13px Verdana,sans-serif;color:${CREAM}`);
   const mc = css(document.createElement('canvas'), 'position:absolute;inset:0;width:100%;height:100%');
-  const bar = css(document.createElement('div'), `position:absolute;left:0;right:0;top:0;display:flex;gap:14px;align-items:center;padding:10px 16px;background:${NAVY};box-shadow:0 4px 0 ${RED}`);
+  const bar = css(document.createElement('div'), `position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:${touchUI ? 8 : 14}px;align-items:center;padding:10px 16px;background:${NAVY};box-shadow:0 4px 0 ${RED}`);
   bar.innerHTML = `<b style="font:900 24px 'Arial Black',Impact,sans-serif;color:${GOLD};text-shadow:2px 2px 0 ${RED};text-transform:uppercase">Mapa</b>
     <span style="flex:1;opacity:.85">Rueda: zoom · arrastrar: mover · M o Esc: volver</span>
     <span>■ sitio · <span style="color:#7fb0ff">M</span> metro · <span style="color:#8fd6a8">T</span> tren/tranvía · <span style="color:${GOLD}">H</span> helicóptero · <span style="color:${RED}">■</span> tu coche · <span style="color:#e85bd0">●</span> jugador · <span style="color:${RED}">━</span> carrera</span>
@@ -109,6 +110,12 @@ export async function makeRadar({ map, play, cam, pause, index, transit, net, ra
   bar.querySelector('button').onclick = () => show(false);
   ov.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(e.deltaY * 0.0015), mx = e.clientX - innerWidth / 2, mz = e.clientY - innerHeight / 2, s2 = Math.min(40, Math.max(0.5, V.s * k));
     V.x += mx * (V.s - s2); V.z += mz * (V.s - s2); V.s = s2; dirty = true; }, { passive: false });
+  const zoom = k => { V.s = Math.min(40, Math.max(0.5, V.s * k)); dirty = true; };
+  if (touchUI) {   // phones: no wheel; zoom buttons, the legend gives way to them
+    bar.querySelector('span').textContent = '';
+    for (const [l, k] of [['−', 1.6], ['+', 1 / 1.6]]) { const b = css(document.createElement('button'), `font:900 18px Verdana,sans-serif;min-width:44px;color:${NAVY};background:${CREAM};border:2px solid ${GOLD};padding:4px 10px`); b.textContent = l; b.onclick = () => zoom(k); bar.insertBefore(b, bar.lastElementChild); }
+    bar.children[2].style.display = 'none';
+  }
   ov.addEventListener('pointerdown', e => { if (e.target.tagName === 'BUTTON') return; drag = [e.clientX, e.clientY]; ov.setPointerCapture(e.pointerId); ov.style.cursor = 'grabbing'; });
   ov.addEventListener('pointermove', e => { if (!drag) return; V.x -= (e.clientX - drag[0]) * V.s; V.z -= (e.clientY - drag[1]) * V.s; drag = [e.clientX, e.clientY]; dirty = true; });
   ov.addEventListener('pointerup', () => { drag = null; ov.style.cursor = 'grab'; });

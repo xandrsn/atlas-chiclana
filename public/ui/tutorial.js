@@ -1,5 +1,5 @@
 // How to play: shown once, after the first load (localStorage v2.tutorial), and again from the pause menu. Keys come from data/controls.json.
-import { controls, onAction } from '../input/keys.js';
+import { controls, onAction, touchUI } from '../input/keys.js';
 import { langSwitch, translate } from './i18n.js';
 import { keyName } from './pause.js';
 
@@ -12,7 +12,13 @@ export function tutorialSeen() { try { return !!localStorage.getItem(KEY); } cat
 export function showTutorial(pause) {
   if (open) return; open = true;
   const K = controls().keys, k = (...a) => a.map(x => `<kbd>${keyName(K[x]?.[0] || x)}</kbd>`).join(' '), WASD = k('forward', 'left', 'back', 'right');
-  const parts = {
+  const b = x => `<kbd>${x}</kbd>`, L = b('Mitad izquierda'), Rt = b('Resto de la pantalla');
+  const parts = touchUI ? {   // phones / tablets (ui/touch.js)
+    'A pie': [[L, 'arrastra para caminar; hasta el borde, para correr'], [Rt, 'arrastra para mirar alrededor'], [b('Saltar'), 'saltar']],
+    'Al volante': [[b('Entrar'), 'subir al vehículo más cercano, y bajar'], [L, 'arriba acelerar, abajo frenar, a los lados girar'], [b('Freno'), 'freno de mano'], [b('Enderezar'), 'ponerlo derecho si ha volcado']],
+    'En helicóptero': [[b('Trucos'), 'en la pausa: trae uno delante'], [b('▲ Subir'), 'ganar altura'], [b('▼ Bajar'), 'perder altura'], [L, 'avanzar, frenar y girar']],
+    'Y además': [[b('Radar'), 'tócalo para abrir el mapa'], [b('❚❚'), 'pausa: calidad, idioma, eventos, trucos y esta ayuda']],
+  } : {
     'A pie': [[WASD, 'caminar'], [k('run'), 'correr'], [k('jump'), 'saltar'], [k('Ratón'), 'mirar alrededor (antes, clic en la pantalla)']],
     'Al volante': [[k('enter'), 'subir al vehículo más cercano, y bajar'], [WASD, 'acelerar, frenar y girar'], [k('jump'), 'freno de mano'], [k('flip'), 'ponerlo derecho si ha volcado']],
     'En helicóptero': [[k('H', 'H', 'H'), 'escríbelo y aparece uno delante'], [k('jump'), 'ganar altura'], [k('run'), 'perder altura'], [WASD, 'avanzar, frenar y girar']],

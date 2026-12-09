@@ -6,7 +6,8 @@ import { makeMaterials, makeSky, TimeCycle, blobShadow } from './render/world.js
 import { SunShadows } from './render/shadow.js';
 import { Car, fixedStep } from './sim/car.js';
 import { Ground, groundFn, CAR, FOOT } from './sim/ground.js';
-import { onKey, onAction, setControls } from './input/keys.js';
+import { onKey, onAction, setControls, touchUI } from './input/keys.js';
+import { makeTouch } from './ui/touch.js';
 import { makePlay } from './sim/play.js';
 import { vehicleName } from './sim/vehicles.js';
 import { Pause, frameClock } from './ui/pause.js';
@@ -29,7 +30,7 @@ showLoading(); translate(document.body); setProgress(0, t('Leyendo configuració
 const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
 const [cfg, qual, tc, ctl, maps] = await Promise.all([get('/data/v2.json'), get('/data/quality.json'), get('/data/timecyc.json'), get('/data/controls.json'), get('/data/maps.json')]);
 setControls(ctl, () => document.pointerLockElement === $('c'));
-let qKey = qs.get('q'); try { qKey ||= localStorage.getItem('v2.q'); } catch {} if (!qual.presets[qKey]) qKey = qual.default;
+let qKey = qs.get('q'); try { qKey ||= localStorage.getItem('v2.q'); } catch {} if (!qual.presets[qKey]) qKey = touchUI && qual.presets.bajo ? 'bajo' : qual.default;   // phones start light; the pause menu raises it
 for (const k in maps.maps) if (maps.enabled && !maps.enabled.includes(k)) delete maps.maps[k];   // data/maps.json "enabled": temporarily playable maps (picker and ?map= follow it)
 const mapId = maps.maps[qs.get('map')] ? qs.get('map') : maps.default;   // ?map=madrid ; another map = reload (one map in memory)
 const Q = qual.presets[qKey], base = `/data/cells/${mapId}/`;
@@ -43,7 +44,9 @@ const transit = await get('/data/transit.json').catch(() => null);   // metro / 
 const canvas = $('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.antialias, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; const pixels = () => Math.min(devicePixelRatio, Q.maxPixelRatio) * Q.pixelRatio; renderer.setPixelRatio(pixels());
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(cfg.camera.fov, 1, 0.5, Q.drawDist * 1.02);
-const resize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
+// portrait (phones): a fixed vertical FOV would leave a keyhole; widen it to the horizontal view of a 3:4 screen, at most 90 degrees
+const fov0 = cfg.camera.fov, fovFor = asp => asp >= 0.75 ? fov0 : Math.min(90, Math.max(fov0, 2 * Math.atan(Math.tan(fov0 * Math.PI / 360) * 0.75 / asp) * 180 / Math.PI));
+const resize = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = fovFor(cam.aspect); cam.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
 
 setProgress(0.1, t('Preparando el render…'));
 const mats = makeMaterials(renderer), time = new TimeCycle(tc, scene, mats, Q); scene.add(makeSky(mats)); await mats.ready;   // texture atlases (3 MB); a failed one leaves flat colours
@@ -107,6 +110,7 @@ if (shops) pause.shopsPanel(shops);
 const tr = transit && makeTransit({ T: transit, map: mapId, play, cells, pause, teleport, go });
 const net = auto || navigator.webdriver ? null : new Net({ scene, play, peds: pedsDb, walker: cfg.walker });   // everybody in one room (server/lobby.mjs)
 pause.onName = n => net?.setName(n);
+makeTouch({ play, pause });   // phones / tablets: stick, look drag, buttons (ui/touch.js); nothing on a PC
 const radar = import('./ui/radar.js').then(m => m.makeRadar({ map: mapId, play, cam, pause, index, transit, net, race }));   // HUD radar + map screen (own rAF)
 const perf = new Perf(renderer, () => ({ cells: cells.stats, q: Q.label, draw: Q.drawDist, mode: mode + ({ car: ' · coche', heli: ' · helicóptero' }[play.inKind] || ' · a pie') + (auto ? ' (auto)' : ''), hour: time.h.toFixed(1), pos: `${focus.x.toFixed(0)}, ${focus.z.toFixed(0)}` }));
 window.__v2 = { net, events, cells, car, crowd, perf, cam, renderer, Q, qKey, time, map: mapId, spawn: S, inLim, play, pause, transit: tr, radar, teleport, go, get mode() { return mode; }, set mode(m) { mode = m; if (m === 'car') play.enter(0); }, set auto(v) { auto = v; }, ready: 0 };
