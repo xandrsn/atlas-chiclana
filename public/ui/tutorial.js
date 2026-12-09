@@ -14,8 +14,8 @@ export function showTutorial(pause) {
   const K = controls().keys, k = (...a) => a.map(x => `<kbd>${keyName(K[x]?.[0] || x)}</kbd>`).join(' '), WASD = k('forward', 'left', 'back', 'right');
   const b = x => `<kbd>${x}</kbd>`, L = b('Mitad izquierda'), Rt = b('Resto de la pantalla');
   const parts = touchUI ? {   // phones / tablets (ui/touch.js)
-    'A pie': [[L, 'arrastra para caminar; hasta el borde, para correr'], [Rt, 'arrastra para mirar alrededor'], [b('Saltar'), 'saltar']],
-    'Al volante': [[b('Entrar'), 'subir al vehículo más cercano, y bajar'], [L, 'arriba acelerar, abajo frenar, a los lados girar'], [b('Freno'), 'freno de mano'], [b('Enderezar'), 'ponerlo derecho si ha volcado']],
+    'A pie': [[L, 'arrastra para caminar; hasta el borde, para correr'], [Rt, 'arrastra para mirar alrededor'], [b('Saltar'), 'saltar'], [b('Correr'), 'correr']],
+    'Al volante': [[b('Entrar'), 'subir al vehículo más cercano, y bajar'], [L, 'girar (arriba y abajo también aceleran y frenan)'], [b('Gas') + ' ' + b('Freno'), 'acelerar; frenar y marcha atrás'], [b('Freno de mano'), 'freno de mano'], [b('Enderezar'), 'ponerlo derecho si ha volcado']],
     'En helicóptero': [[b('Trucos'), 'en la pausa: trae uno delante'], [b('▲ Subir'), 'ganar altura'], [b('▼ Bajar'), 'perder altura'], [L, 'avanzar, frenar y girar']],
     'Y además': [[b('Radar'), 'tócalo para abrir el mapa'], [b('❚❚'), 'pausa: calidad, idioma, eventos, trucos y esta ayuda']],
   } : {

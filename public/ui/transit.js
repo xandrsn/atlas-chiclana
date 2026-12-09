@@ -5,7 +5,7 @@
 //    other map (reload with ?map=&spawn=, behind the existing loading screen).
 // The screens are the pause menu's style (ui/pause.css), own design, no real logos. While one is open the game is paused (pause.paused).
 // Pure helpers (stairAt, stopNear, spawnFor, outOf) are exported for the node tests (scripts/transit_v2_test.mjs).
-import { onAction } from '../input/keys.js';
+import { onAction, touchUI } from '../input/keys.js';
 import { t as tr, translate } from './i18n.js';
 
 const GB = 64;
@@ -190,7 +190,8 @@ export function makeTransit({ T, map, play, cells, pause, teleport, go }) {
       }
       near = stopNear(rail, p.x, p.z);
       const mouth = metro && !near ? stairAt(MT, grid, p.x, p.z, 'mouth') : -1;
-      const txt = play.tramNear?.() ? tr('F · subir al tranvía') : near ? `F · ${near.line.name}: ${near.stop.name}` : mouth >= 0 ? tr('Metro {0}: baja la escalera', metro.stations[metro.entrances[mouth][3]].name) : '';
+      const K = touchUI ? tr('Entrar') : 'F';   // phones: the name of the button, not the key
+      const txt = play.tramNear?.() ? (touchUI ? `${K} · ${tr('subir al tranvía')}` : tr('F · subir al tranvía')) : near ? `${K} · ${near.line.name}: ${near.stop.name}` : mouth >= 0 ? tr('Metro {0}: baja la escalera', metro.stations[metro.entrances[mouth][3]].name) : '';
       if (hint.textContent !== txt) hint.textContent = txt; hint.hidden = !txt;
     },
     T, metroScreen, railScreen, close,

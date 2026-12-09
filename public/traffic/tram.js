@@ -155,9 +155,11 @@ export class Trams {
   }
   /** fixed step: advance the clock, poses of the ridable objects (centre of the tram, heading = travel direction) */
   step(h) {
-    this.clock += h;
+    // the timetable runs on the wall clock (t0 = Date.now()), the same for every player: after a pause or slow frames the trams jump
+    // to where they are for everybody else (multiplayer) instead of running late
+    this.clock += h; const wall = Date.now() / 1000, jump = Math.abs(wall - this.clock) > 0.25; if (jump) this.clock = wall;
     for (const tr of this.trams) {
-      Object.assign(tr.prev, tr.cur); this.sched.state(this.clock + tr.off, tr.cur);
+      Object.assign(tr.prev, tr.cur); this.sched.state(this.clock + tr.off, tr.cur); if (jump) Object.assign(tr.prev, tr.cur);   // no blend across the jump
       const c = tr.cur, p = this.at(c.s, c.w, this.P); tr.x = p.x; tr.z = p.z; if (!Number.isNaN(p.y)) tr.y = p.y; tr.h = Math.atan2(-p.tx * c.dir, -p.tz * c.dir); tr.v = c.v;
     }
   }

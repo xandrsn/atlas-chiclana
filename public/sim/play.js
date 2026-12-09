@@ -32,7 +32,7 @@ import { Helipads } from '../traffic/helipads.js';
 import { Trams } from '../traffic/tram.js';
 import { blobShadow } from '../render/world.js';
 import { t as tr } from '../ui/i18n.js';
-import { poll, actions, takeLook, onAction, onKey, controls } from '../input/keys.js';
+import { poll, actions, takeLook, onAction, onKey, controls, touchUI } from '../input/keys.js';
 
 export async function makePlay({ scene, cells, mats, car, walker, time, get, paused, map, Q }) {
   const C = controls(), P = C.player;
@@ -71,7 +71,7 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
   const trams = tramData && new Trams({ scene, mat: vehMat, data: tramData, names: transit?.maps?.chiclana?.rail?.[0]?.stops.map(s => s.name), t0: Date.now() / 1000 });
   const TRAM = { kind: 'tram', dims: { length: 32, width: 2.6, height: 3.6 } };
   // speedometer (km/h) in a vehicle, next stop on the tram: radar style (ui/radar.js colours)
-  const hud = document.createElement('div'); hud.hidden = true; hud.setAttribute('aria-live', 'off');
+  const hud = document.createElement('div'); hud.id = 'spd'; hud.hidden = true; hud.setAttribute('aria-live', 'off');
   hud.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:5;padding:4px 12px;background:#22223b;color:#fbf6ec;font:700 22px/1.3 Verdana,sans-serif;box-shadow:4px 4px 0 #c8553d;pointer-events:none';
   document.body.appendChild(hud);
   // ambient cars are solid for the player's car and the walker (a blocked ground sample = the movers' existing wall response)
@@ -290,7 +290,7 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
       if (rider.on) { avatar.rig.air(avatar.anim.T, { vy: -2, fall: rider.t < 1.2 ? 1 : 0.15, t: avatar.t }); avatar.update(dt, ['thrown', 0.3]); riderFrame(dt); }
       else avatar.update(dt, seated ?? avatar.walker(player, wet));   // the skinned protagonist: gait / jump / falls / swim (sim/avatar.js)
       const t = inV ? { ...inV.sim.pose(alpha), v: inV.sim.v, car: true } : { ...pp, v: player.v, car: false };
-      const txt = !inV ? '' : inV.kind === 'tram' ? `${trams.nextStop(inV.sim)}${inV.sim.cur.doors > 0.5 ? tr(' · F bajar') : ''}` : `${Math.round(Math.abs(inV.sim.v) * 3.6)} km/h`;
+      const txt = !inV ? '' : inV.kind === 'tram' ? `${trams.nextStop(inV.sim)}${inV.sim.cur.doors > 0.5 && !touchUI ? tr(' · F bajar') : ''}` : `${Math.round(Math.abs(inV.sim.v) * 3.6)} km/h`;
       if (hud.textContent !== txt) { hud.textContent = txt; hud.hidden = !txt; }
       if (inV?.kind !== 'heli' && inV?.kind !== 'tram') dbgWalls.update(dt, inV ? { ...t, y: inV.sim.y, hw: car.p.halfW ?? 0.85, hl: car.p.halfL ?? 2.2 } : { ...t, y: player.y, h: 0, hw: 0.3, hl: 0.3 });
       if (!flying) {

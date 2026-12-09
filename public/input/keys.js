@@ -75,8 +75,12 @@ const tq = new URLSearchParams(globalThis.location?.search || '').get('touch');
 export const touchUI = tq !== null ? tq !== '0' : !!globalThis.matchMedia?.('(pointer: coarse)').matches && !globalThis.matchMedia?.('(pointer: fine)').matches;
 const vpad = { axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
 const vset = (i, v) => { const b = vpad.buttons[i]; if (b) { b.value = v; b.pressed = v > 0.5; } };
+const tp = { x: 0, y: 0, gas: 0, brk: 0 };
+const vsync = () => { vpad.axes[0] = tp.x; vpad.axes[1] = tp.y; vset(C.gamepad.buttons.throttle, Math.max(0, -tp.y, tp.gas)); vset(C.gamepad.buttons.brake, Math.max(0, tp.y, tp.brk)); };
 /** left stick, -1..1 (y down, as a gamepad): also throttle (up) / brake (down) in a vehicle */
-export function touchStick(x, y) { vpad.axes[0] = x; vpad.axes[1] = y; vset(C.gamepad.buttons.throttle, Math.max(0, -y)); vset(C.gamepad.buttons.brake, Math.max(0, y)); }
+export function touchStick(x, y) { tp.x = x; tp.y = y; vsync(); }
+/** pedals (touch buttons in a car): 'gas' | 'brk', 0..1; added to what the stick asks */
+export function touchPedal(name, v) { tp[name] = v; vsync(); }
 /** held touch button: name of controls.json gamepad.buttons (jump, run), v 0..1 */
 export const touchButton = (name, v) => vset(C.gamepad.buttons[name], v);
 /** finger drag on the look area, CSS pixels; scaled so a swipe across a phone turns about 100 degrees with the default sensitivity */

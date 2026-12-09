@@ -25,7 +25,7 @@ Your own map: `npm run generate -- --lat 36.41 --lon -6.15 --radius 3 --name mym
 
 ## Phones
 
-On a touch screen (portrait) the game shows its own controls (`public/ui/touch.js`): drag on the lower left to walk, drive or fly (push to the rim on foot to run), drag anywhere else to look, buttons on the right for jump / brake, get in / out and flip, tap the radar for the map, and the pause button for the menu (cheats, full screen). Phones start on the low quality preset. `?touch` forces these controls on a PC, `?touch=0` turns them off.
+On a touch screen the game plays in landscape, full screen (`public/ui/touch.js`): the first tap goes full screen and locks landscape (a "tap to play" screen asks for it; held upright, a screen asks to turn the phone, which is all an iPhone allows). Drag on the left to walk, drive or fly (push to the rim on foot to run), drag anywhere else to look; round buttons under the right thumb change with the vehicle (jump / run, gas / brake / handbrake / flip, up / down, get in / out). Tap the radar for the map, the pause button for the menu (cheats). Phones start on the low quality preset. `?touch` forces these controls on a PC, `?touch=0` turns them off.
 
 ## Run locally
 

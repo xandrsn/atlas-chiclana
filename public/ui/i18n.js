@@ -20,7 +20,8 @@ const EN = {
   'Autobús': 'Bus', 'Camión': 'Lorry', 'Camión de basura': 'Bin lorry', 'Moto': 'Motorcycle', 'Escúter': 'Scooter', 'Helicóptero': 'Helicopter', 'Topadora': 'Bulldozer', 'Tranvía': 'Tram',
   ' · F bajar': ' · F get off', 'F · subir al tranvía': 'F · board the tram',
   // touch (ui/touch.js)
-  'Saltar': 'Jump', 'Freno': 'Brake', '▲ Subir': '▲ Up', '▼ Bajar': '▼ Down', 'Entrar': 'Get in', 'Salir': 'Get out', 'Enderezar': 'Flip', 'Trucos': 'Cheats', 'Pantalla completa': 'Full screen', 'Gira el móvil en vertical': 'Turn your phone upright',
+  'Saltar': 'Jump', 'Freno': 'Brake', '▲ Subir': '▲ Up', '▼ Bajar': '▼ Down', 'Entrar': 'Get in', 'Salir': 'Get out', 'Enderezar': 'Flip', 'Trucos': 'Cheats', 'Gas': 'Gas', 'Freno de mano': 'Handbrake', 'Correr': 'Run', 'Toca para jugar': 'Tap to play', 'subir al tranvía': 'board the tram', 'Pantalla completa y en horizontal': 'Full screen, landscape', 'Gira el móvil en horizontal': 'Turn your phone sideways',
+  'girar (arriba y abajo también aceleran y frenan)': 'steer (up and down also accelerate and brake)', 'acelerar; frenar y marcha atrás': 'accelerate; brake and reverse',
   'Mitad izquierda': 'Left half', 'Resto de la pantalla': 'Rest of the screen', 'Radar': 'Radar', 'arrastra para caminar; hasta el borde, para correr': 'drag to walk; to the edge to run', 'arrastra para mirar alrededor': 'drag to look around',
   'arriba acelerar, abajo frenar, a los lados girar': 'up to accelerate, down to brake, sideways to steer', 'en la pausa: trae uno delante': 'in the pause menu: brings one in front of you', 'tócalo para abrir el mapa': 'tap it to open the map',
   'pausa: calidad, idioma, eventos, trucos y esta ayuda': 'pause: quality, language, events, cheats and this help',
