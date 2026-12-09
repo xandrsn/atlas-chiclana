@@ -6,17 +6,18 @@ export const nextScale = (s, ms) => ms > 14 ? Math.max(0.6, s - 0.1) : ms < 8 ? 
 
 export class Perf {
   constructor(renderer, extra) {
-    this.r = renderer; this.extra = extra; this.t = {}; this.frameMs = 16; this.last = performance.now(); this.txt = 0; this.worst = 0; this.worstT = 0;
+    this.r = renderer; this.extra = extra; this.t = {}; this.pk = {}; this.pkT = 0; this.frameMs = 16; this.last = performance.now(); this.txt = 0; this.worst = 0; this.worstT = 0;
     const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
     this.gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'desconocida'; this.gl = gl; this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.gpuMs = null;
     this.el = document.createElement('pre');
     this.el.style.cssText = 'position:fixed;left:8px;top:8px;z-index:50;margin:0;padding:8px 10px;background:rgba(0,0,0,.78);color:#bfe;font:12px/1.4 monospace;pointer-events:none;white-space:pre;display:none';
+    if (matchMedia('(pointer: coarse)').matches) Object.assign(this.el.style, { font: '9px/1.3 monospace', whiteSpace: 'pre-wrap', maxWidth: '62%', left: '110px', top: '4px', padding: '4px 6px' });   // phones: small, beside the radar
     document.body.appendChild(this.el); onKey('F3', () => this.show(!this.on)); this.show(new URLSearchParams(location.search).has('perf'));
     this.rec = null;
   }
   show(v) { this.on = v; this.el.style.display = v ? 'block' : 'none'; }
   /** time a subsystem: exponential moving average in ms (+ per-frame sum for the recorder) */
-  time(name, fn) { const a = performance.now(); const r = fn(); const d = performance.now() - a; this.t[name] = (this.t[name] ?? d) * 0.9 + d * 0.1; this.cur = (this.cur || 0) + d; return r; }
+  time(name, fn) { const a = performance.now(); const r = fn(); const d = performance.now() - a; this.t[name] = (this.t[name] ?? d) * 0.9 + d * 0.1; if (d > (this.pk[name] || 0)) this.pk[name] = d; this.cur = (this.cur || 0) + d; return r; }   // pk: worst of the last 5 s (the hitches)
   beginGpu() { if (this.ext && !this.q) { this.q = this.gl.createQuery(); this.gl.beginQuery(this.ext.TIME_ELAPSED_EXT, this.q); this.open = true; } }
   endGpu() {
     const gl = this.gl; if (this.open) { gl.endQuery(this.ext.TIME_ELAPSED_EXT); this.open = false; return; }
@@ -32,13 +33,14 @@ export class Perf {
     const i = this.r.info, m = performance.memory, x = this.extra(), s = x.cells, c = this.r.domElement, f = (v, d = 2) => v == null ? 'n/d' : v.toFixed(d);
     this.el.textContent = [
       `v2 · FPS ${(1000 / this.frameMs).toFixed(0)} · frame ${f(this.frameMs, 1)} ms (peor 5 s: ${f(this.worst, 1)}) · GPU ${this.ext ? f(this.gpuMs) + ' ms' : 'n/d'}`,
-      `CPU ms: física ${f(this.t.sim)} · streaming ${f(this.t.stream)} · cámara ${f(this.t.cam)} · render ${f(this.t.render)}`,
+      `CPU ms media / pico 5 s: ${Object.keys(this.t).map(k => `${k} ${f(this.t[k], 1)}/${f(this.pk[k], 0)}`).join(' · ')}`,
       `draw calls ${i.render.calls} · triángulos ${(i.render.triangles / 1000).toFixed(0)}k · geometrías ${i.memory.geometries} · texturas ${i.memory.textures} · programas ${i.programs?.length ?? '?'}`,
       `memoria JS ${m ? (m.usedJSHeapSize / 1048576).toFixed(0) + ' MB' : 'n/d'} · celdas: ${s.resident} residentes (LOD0 ${s.lod0} · LOD1 ${s.lod1} · árboles ${s.trees}) · en vuelo ${s.inflight} · cola ${s.queued}`,
       `celdas cargadas ${s.loaded} · expulsadas ${s.evicted} · ${(s.bytes / 1048576).toFixed(1)} MB bajados · aplicar celda: último ${f(s.applyLast)} ms, máx ${f(s.applyMax)} ms`,
       `calidad ${x.q} · niebla/dibujo ${x.draw} m · DPR ${devicePixelRatio} · pixelRatio ${this.r.getPixelRatio().toFixed(2)} · canvas ${c.width}x${c.height}`,
       `GPU: ${this.gpu}`, `pos ${x.pos} · ${x.mode} · hora ${x.hour}`, '[F3 cierra]',
     ].join('\n');
+    if (now - this.pkT > 5000) { this.pkT = now; this.pk = {}; }
   }
   start() { this.rec = { dt: [], js: [], tri: 0, dc: 0, apply: 0 }; }
   stop() {

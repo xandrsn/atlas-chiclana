@@ -1,6 +1,6 @@
 // Phone / tablet controls, landscape only (ui/landscape.js turns the page when the phone is upright). Full screen + landscape lock on the
 // first tap where the browser allows it (Android), and a full screen button by the pause one.
-// Left part: a floating stick (appears under the thumb) to walk, drive and fly; pushed to the rim on foot = run. The rest: drag to look.
+// Bottom left: a fixed stick (a touch near it grabs it) to walk, drive and fly; pushed to the rim on foot = run. The rest: drag to look.
 // Right thumb: an arc of round buttons whose jobs change with what the player is in (on foot / car / helicopter / tram).
 // Everything goes through input/keys.js as a virtual gamepad + look pixels + edge actions, so the sim does not know about touch.
 import { touchUI, touchStick, touchButton, touchPedal, touchLook, trigger, controls } from '../input/keys.js';
@@ -52,11 +52,13 @@ export function makeTouch({ play, pause }) {
   const knob = base.firstChild;
   let sid = null, sx = 0, sy = 0, lid = null, lx = 0, ly = 0;
   const stick = (x, y) => { T.tilt = Math.hypot(x, y); touchStick(x, y); knob.style.transform = `translate(${x * R}px, ${y * R}px)`; T.syncRun(); };
-  const at = (x, y) => { sx = x; sy = y; base.style.left = x + 'px'; base.style.top = y + 'px'; };
+  // fixed place: bottom left, clear of the notch (a probe sized by the turned safe-area insets; offsetWidth ignores the page's rotation)
+  const ins = mk('v2k-ins'), place = () => { sx = ins.offsetWidth + 34 + R; sy = innerHeight - ins.offsetHeight - 30 - R; base.style.left = sx + 'px'; base.style.top = sy + 'px'; };
+  place(); addEventListener('resize', () => requestAnimationFrame(place)); base.classList.add('on');
   pad.addEventListener('pointerdown', e => {
     e.preventDefault(); if (pause.paused) return;
-    const inStick = e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.3;
-    if (inStick && sid === null) { sid = e.pointerId; at(Math.max(e.clientX, R + 12), Math.min(e.clientY, innerHeight - R - 12)); base.classList.add('on'); stick(0, 0); }   // kept off the screen edge
+    const inStick = Math.hypot(e.clientX - sx, e.clientY - sy) < R * 2.3 || (e.clientX < sx + R && e.clientY > sy - R);   // near the stick, or in the corner beyond it
+    if (inStick && sid === null) { sid = e.pointerId; base.classList.add('grab'); const x = (e.clientX - sx) / R, y = (e.clientY - sy) / R, m = Math.max(1, Math.hypot(x, y)); stick(x / m, y / m); }
     else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY; }
     else return;
     pad.setPointerCapture(e.pointerId);
@@ -64,11 +66,11 @@ export function makeTouch({ play, pause }) {
   pad.addEventListener('pointermove', e => {
     if (e.pointerId === sid) {
       let x = (e.clientX - sx) / R, y = (e.clientY - sy) / R; const m = Math.hypot(x, y);
-      if (m > 1) { x /= m; y /= m; if (m > 1.6) at(e.clientX - x * R * 1.6, e.clientY - y * R * 1.6); }   // the base follows a thumb that slid far away
+      if (m > 1) { x /= m; y /= m; }
       stick(x, y);
     } else if (e.pointerId === lid) { touchLook(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; }
   });
-  const up = e => { if (e.pointerId === sid) { sid = null; stick(0, 0); base.classList.remove('on'); } else if (e.pointerId === lid) lid = null; };
+  const up = e => { if (e.pointerId === sid) { sid = null; stick(0, 0); base.classList.remove('grab'); } else if (e.pointerId === lid) lid = null; };
   pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
 
   // ---- right-thumb buttons: fixed slots, the role of each follows the vehicle
@@ -94,7 +96,7 @@ export function makeTouch({ play, pause }) {
       b.role = role; b.hidden = !role; if (role) b.textContent = t(ROLES[role].label);
     }
   };
-  const release = () => { sid = lid = null; stick(0, 0); base.classList.remove('on'); for (const b of Object.values(slots)) b.off(); };
+  const release = () => { sid = lid = null; stick(0, 0); base.classList.remove('grab'); for (const b of Object.values(slots)) b.off(); };
   onLang(() => { kind = '?'; label(); });
   addEventListener('blur', release); document.addEventListener('visibilitychange', release);
 

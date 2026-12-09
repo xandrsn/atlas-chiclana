@@ -128,7 +128,7 @@ export async function makeRadar({ map, play, cam, pause, index, transit, net, ra
     requestAnimationFrame(tick);
     if (open && !pause.paused) show(false);   // Esc resumed the game: the map goes with the pause menu
     if (open) { if (dirty) drawMap(); return; }
-    if (now - last > 66) { last = now; drawRadar(); }   // ~15 Hz is plenty for a radar
+    if (now - last > 66) { last = now; const P = window.__v2?.perf; P ? P.time('radar', drawRadar) : drawRadar(); }   // ~15 Hz is plenty for a radar
   };
   requestAnimationFrame(tick);
   return { at, show, get open() { return open; }, marks };
