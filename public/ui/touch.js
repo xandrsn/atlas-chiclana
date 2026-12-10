@@ -53,8 +53,10 @@ export function makeTouch({ play, pause }) {
   let sid = null, sx = 0, sy = 0, lid = null, lx = 0, ly = 0;
   const stick = (x, y) => { T.tilt = Math.hypot(x, y); touchStick(x, y); knob.style.transform = `translate(${x * R}px, ${y * R}px)`; T.syncRun(); };
   // fixed place: bottom left, clear of the notch (a probe sized by the turned safe-area insets; offsetWidth ignores the page's rotation)
-  const ins = mk('v2k-ins'), place = () => { sx = ins.offsetWidth + 34 + R; sy = innerHeight - ins.offsetHeight - 30 - R; base.style.left = sx + 'px'; base.style.top = sy + 'px'; };
-  place(); addEventListener('resize', () => requestAnimationFrame(place)); base.classList.add('on');
+  // (styled inline: touch.css is still loading here, and an unstyled div is as wide as the screen, which put the stick off it)
+  const ins = mk('v2k-ins'); ins.style.cssText = 'position:fixed;left:0;bottom:0;width:var(--sl,0px);height:var(--sb,0px);visibility:hidden;pointer-events:none';
+  const place = () => { sx = ins.offsetWidth + 34 + R; sy = innerHeight - ins.offsetHeight - 30 - R; base.style.left = sx + 'px'; base.style.top = sy + 'px'; };
+  place(); link.addEventListener('load', place); addEventListener('resize', () => requestAnimationFrame(place)); base.classList.add('on');
   pad.addEventListener('pointerdown', e => {
     e.preventDefault(); if (pause.paused) return;
     const inStick = Math.hypot(e.clientX - sx, e.clientY - sy) < R * 2.3 || (e.clientX < sx + R && e.clientY > sy - R);   // near the stick, or in the corner beyond it
