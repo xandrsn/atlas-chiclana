@@ -1,0 +1,94 @@
+{
+ "id": "toyota-prius-taxi",
+ "make": "Toyota",
+ "model": "Prius (XW30, taxi)",
+ "archetype": "taxi",
+ "era": [
+  2009,
+  2015
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 4,
+ "dims": {
+  "length": 4.46,
+  "width": 1.745,
+  "height": 1.49,
+  "wheelbase": 2.7,
+  "track": 1.5,
+  "wheelRadius": 0.3,
+  "wheelWidth": 0.2,
+  "groundClearance": 0.14
+ },
+ "body": {
+  "belt": 0.92,
+  "noseH": 0.72,
+  "tailH": 0.95,
+  "hood": 1.05,
+  "deck": 0.1,
+  "wsRake": 0.8,
+  "rearRake": 0.5,
+  "tumble": 0.17,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  },
+  "stripe": {
+   "color": "#1f7a4d",
+   "y0": 0.5,
+   "y1": 0.6
+  },
+  "roofBox": {
+   "w": 0.42,
+   "h": 0.12,
+   "d": 0.2,
+   "colors": [
+    "#f2efe2"
+   ]
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "crown": 0.02,
+  "flare": 0.015,
+  "lamp": {
+   "h": [
+    0.45,
+    0.95
+   ],
+   "w": 1.2
+  },
+  "tail": {
+   "h": [
+    0.45,
+    0.9
+   ],
+   "w": 0.9
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 1400,
+  "powerKW": 73,
+  "maxSpeedKmh": 180,
+  "accel0to100": 10.4,
+  "brakeDecel": 8,
+  "comHeight": 0.54,
+  "suspension": {
+   "stiffness": 36400,
+   "damping": 3276,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#f4f4ee"
+ ]
+}

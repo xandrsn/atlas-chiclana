@@ -1,0 +1,86 @@
+{
+ "id": "renault-clio-iv",
+ "make": "Renault",
+ "model": "Clio IV",
+ "archetype": "compacto",
+ "era": [
+  2012,
+  2019
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 6,
+ "dims": {
+  "length": 4.06,
+  "width": 1.73,
+  "height": 1.45,
+  "wheelbase": 2.59,
+  "track": 1.5,
+  "wheelRadius": 0.3,
+  "wheelWidth": 0.2,
+  "groundClearance": 0.15
+ },
+ "body": {
+  "belt": 0.9,
+  "noseH": 0.74,
+  "tailH": 0.94,
+  "hood": 0.95,
+  "deck": 0.12,
+  "wsRake": 0.66,
+  "rearRake": 0.44,
+  "tumble": 0.16,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "crown": 0.02,
+  "flare": 0.015,
+  "lamp": {
+   "h": [
+    0.45,
+    0.95
+   ],
+   "w": 1.25
+  },
+  "tail": {
+   "h": [
+    0.45,
+    0.95
+   ],
+   "w": 0.8
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 1070,
+  "powerKW": 66,
+  "maxSpeedKmh": 178,
+  "accel0to100": 12,
+  "brakeDecel": 8,
+  "comHeight": 0.52,
+  "suspension": {
+   "stiffness": 27820,
+   "damping": 2504,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#f2f1ea",
+  "#c9ccce",
+  "#1d1f22",
+  "#5c6f80",
+  "#8a1d24",
+  "#2f5d9a"
+ ]
+}

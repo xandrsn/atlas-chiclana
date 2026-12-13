@@ -1,0 +1,83 @@
+{
+ "id": "mercedes-sprinter",
+ "make": "Mercedes-Benz",
+ "model": "Sprinter (906)",
+ "archetype": "furgoneta",
+ "era": [
+  2006,
+  2018
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 3,
+ "dims": {
+  "length": 5.91,
+  "width": 1.993,
+  "height": 2.45,
+  "wheelbase": 3.665,
+  "track": 1.7,
+  "wheelRadius": 0.36,
+  "wheelWidth": 0.206,
+  "groundClearance": 0.22
+ },
+ "body": {
+  "belt": 1.2,
+  "noseH": 0.98,
+  "tailH": 1.2,
+  "hood": 1,
+  "deck": 0,
+  "wsRake": 0.7,
+  "rearRake": 0.03,
+  "tumble": 0.05,
+  "windows": {
+   "from": 0.72,
+   "to": 0.97,
+   "panes": 1
+  }
+ },
+ "shape": {
+  "rearGlass": false,
+  "lamp": {
+   "h": [
+    0.5,
+    0.9
+   ],
+   "w": 0.9
+  },
+  "tail": {
+   "h": [
+    0.4,
+    1.1
+   ],
+   "w": 0.4
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "rwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 2200,
+  "powerKW": 95,
+  "maxSpeedKmh": 150,
+  "accel0to100": 17,
+  "brakeDecel": 8,
+  "comHeight": 0.88,
+  "suspension": {
+   "stiffness": 57200,
+   "damping": 5148,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#f2f1ea",
+  "#f2f1ea",
+  "#c9ccce",
+  "#1d1f22",
+  "#2e4f8a"
+ ]
+}

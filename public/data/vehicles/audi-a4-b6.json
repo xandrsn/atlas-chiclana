@@ -1,0 +1,88 @@
+{
+ "id": "audi-a4-b6",
+ "make": "Audi",
+ "model": "A4 (B6)",
+ "archetype": "berlina",
+ "era": [
+  2000,
+  2004
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 4,
+ "dims": {
+  "length": 4.55,
+  "width": 1.77,
+  "height": 1.43,
+  "wheelbase": 2.65,
+  "track": 1.5,
+  "wheelRadius": 0.315,
+  "wheelWidth": 0.202,
+  "groundClearance": 0.15
+ },
+ "body": {
+  "belt": 0.9,
+  "noseH": 0.72,
+  "tailH": 0.94,
+  "hood": 1.1,
+  "deck": 0.8,
+  "wsRake": 0.74,
+  "rearRake": 0.74,
+  "tumble": 0.17,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  }
+ },
+ "shape": {
+  "wsCurve": 0.9,
+  "rearCurve": 0.88,
+  "crown": 0.03,
+  "flare": 0.015,
+  "boot": 0.4,
+  "lamp": {
+   "h": [
+    0.46,
+    0.96
+   ],
+   "w": 1.2
+  },
+  "tail": {
+   "h": [
+    0.45,
+    0.95
+   ],
+   "w": 0.85
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 1350,
+  "powerKW": 96,
+  "maxSpeedKmh": 210,
+  "accel0to100": 10,
+  "brakeDecel": 8,
+  "comHeight": 0.51,
+  "suspension": {
+   "stiffness": 35100,
+   "damping": 3159,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#1d1f22",
+  "#9aa1a6",
+  "#f1efe6",
+  "#20324f",
+  "#6b1420",
+  "#c9ccce"
+ ]
+}

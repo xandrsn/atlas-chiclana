@@ -1,0 +1,86 @@
+{
+ "id": "renault-clio-ii",
+ "make": "Renault",
+ "model": "Clio II",
+ "archetype": "compacto",
+ "era": [
+  1998,
+  2012
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 6,
+ "dims": {
+  "length": 3.77,
+  "width": 1.64,
+  "height": 1.41,
+  "wheelbase": 2.47,
+  "track": 1.43,
+  "wheelRadius": 0.285,
+  "wheelWidth": 0.199,
+  "groundClearance": 0.14
+ },
+ "body": {
+  "belt": 0.88,
+  "noseH": 0.7,
+  "tailH": 0.9,
+  "hood": 0.85,
+  "deck": 0.12,
+  "wsRake": 0.6,
+  "rearRake": 0.4,
+  "tumble": 0.15,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "crown": 0.02,
+  "flare": 0.015,
+  "lamp": {
+   "h": [
+    0.4,
+    0.9
+   ],
+   "w": 1.2
+  },
+  "tail": {
+   "h": [
+    0.4,
+    0.9
+   ],
+   "w": 0.7
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 950,
+  "powerKW": 55,
+  "maxSpeedKmh": 170,
+  "accel0to100": 12.5,
+  "brakeDecel": 8,
+  "comHeight": 0.51,
+  "suspension": {
+   "stiffness": 24700,
+   "damping": 2223,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#c9ccce",
+  "#f2f1ea",
+  "#1d1f22",
+  "#5c6f80",
+  "#2f5d9a",
+  "#8a1d24"
+ ]
+}

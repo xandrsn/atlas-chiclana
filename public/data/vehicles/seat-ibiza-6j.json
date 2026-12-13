@@ -1,0 +1,86 @@
+{
+ "id": "seat-ibiza-6j",
+ "make": "SEAT",
+ "model": "Ibiza (6J)",
+ "archetype": "compacto",
+ "era": [
+  2008,
+  2017
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 8,
+ "dims": {
+  "length": 4.05,
+  "width": 1.78,
+  "height": 1.44,
+  "wheelbase": 2.47,
+  "track": 1.5,
+  "wheelRadius": 0.3,
+  "wheelWidth": 0.2,
+  "groundClearance": 0.15
+ },
+ "body": {
+  "belt": 0.9,
+  "noseH": 0.73,
+  "tailH": 0.93,
+  "hood": 0.98,
+  "deck": 0.13,
+  "wsRake": 0.66,
+  "rearRake": 0.42,
+  "tumble": 0.16,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "crown": 0.02,
+  "flare": 0.015,
+  "lamp": {
+   "h": [
+    0.45,
+    0.92
+   ],
+   "w": 1.2
+  },
+  "tail": {
+   "h": [
+    0.45,
+    0.9
+   ],
+   "w": 0.8
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 1130,
+  "powerKW": 66,
+  "maxSpeedKmh": 180,
+  "accel0to100": 12.2,
+  "brakeDecel": 8,
+  "comHeight": 0.52,
+  "suspension": {
+   "stiffness": 29380,
+   "damping": 2644,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#f2f1ea",
+  "#c9ccce",
+  "#1d1f22",
+  "#5c6f80",
+  "#8a1d24",
+  "#2f5d9a"
+ ]
+}

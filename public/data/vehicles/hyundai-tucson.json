@@ -1,0 +1,86 @@
+{
+ "id": "hyundai-tucson",
+ "make": "Hyundai",
+ "model": "Tucson (TL)",
+ "archetype": "suv",
+ "era": [
+  2015,
+  2020
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 5,
+ "dims": {
+  "length": 4.48,
+  "width": 1.85,
+  "height": 1.655,
+  "wheelbase": 2.67,
+  "track": 1.6,
+  "wheelRadius": 0.35,
+  "wheelWidth": 0.205,
+  "groundClearance": 0.17
+ },
+ "body": {
+  "belt": 1,
+  "noseH": 0.82,
+  "tailH": 1.02,
+  "hood": 1.1,
+  "deck": 0.12,
+  "wsRake": 0.7,
+  "rearRake": 0.5,
+  "tumble": 0.17,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "crown": 0.02,
+  "flare": 0.015,
+  "lamp": {
+   "h": [
+    0.5,
+    0.92
+   ],
+   "w": 1.2
+  },
+  "tail": {
+   "h": [
+    0.5,
+    0.95
+   ],
+   "w": 0.9
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 1500,
+  "powerKW": 85,
+  "maxSpeedKmh": 180,
+  "accel0to100": 12,
+  "brakeDecel": 8,
+  "comHeight": 0.6,
+  "suspension": {
+   "stiffness": 39000,
+   "damping": 3510,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#f2f1ea",
+  "#1d1f22",
+  "#c9ccce",
+  "#5c6f80",
+  "#8a1d24",
+  "#20324f"
+ ]
+}

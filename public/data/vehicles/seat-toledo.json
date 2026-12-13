@@ -1,0 +1,88 @@
+{
+ "id": "seat-toledo",
+ "make": "SEAT",
+ "model": "Toledo (1M)",
+ "archetype": "berlina",
+ "era": [
+  1999,
+  2004
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 4,
+ "dims": {
+  "length": 4.43,
+  "width": 1.74,
+  "height": 1.42,
+  "wheelbase": 2.51,
+  "track": 1.5,
+  "wheelRadius": 0.31,
+  "wheelWidth": 0.201,
+  "groundClearance": 0.15
+ },
+ "body": {
+  "belt": 0.9,
+  "noseH": 0.72,
+  "tailH": 0.94,
+  "hood": 1,
+  "deck": 0.45,
+  "wsRake": 0.68,
+  "rearRake": 0.55,
+  "tumble": 0.16,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "rearCurve": 0.9,
+  "crown": 0.02,
+  "flare": 0.015,
+  "boot": 0.2,
+  "lamp": {
+   "h": [
+    0.45,
+    0.92
+   ],
+   "w": 1.2
+  },
+  "tail": {
+   "h": [
+    0.45,
+    0.9
+   ],
+   "w": 0.8
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 1250,
+  "powerKW": 74,
+  "maxSpeedKmh": 190,
+  "accel0to100": 11.5,
+  "brakeDecel": 8,
+  "comHeight": 0.51,
+  "suspension": {
+   "stiffness": 32500,
+   "damping": 2925,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#c9ccce",
+  "#f2f1ea",
+  "#1d1f22",
+  "#5c6f80",
+  "#2f5d9a",
+  "#8a1d24"
+ ]
+}

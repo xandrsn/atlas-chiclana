@@ -1,0 +1,86 @@
+{
+ "id": "volkswagen-polo",
+ "make": "Volkswagen",
+ "model": "Polo (6R)",
+ "archetype": "compacto",
+ "era": [
+  2009,
+  2017
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 6,
+ "dims": {
+  "length": 3.97,
+  "width": 1.68,
+  "height": 1.46,
+  "wheelbase": 2.47,
+  "track": 1.46,
+  "wheelRadius": 0.3,
+  "wheelWidth": 0.2,
+  "groundClearance": 0.15
+ },
+ "body": {
+  "belt": 0.9,
+  "noseH": 0.73,
+  "tailH": 0.93,
+  "hood": 0.9,
+  "deck": 0.12,
+  "wsRake": 0.64,
+  "rearRake": 0.42,
+  "tumble": 0.16,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "crown": 0.02,
+  "flare": 0.015,
+  "lamp": {
+   "h": [
+    0.45,
+    0.92
+   ],
+   "w": 1.2
+  },
+  "tail": {
+   "h": [
+    0.45,
+    0.9
+   ],
+   "w": 0.8
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 1100,
+  "powerKW": 66,
+  "maxSpeedKmh": 180,
+  "accel0to100": 12,
+  "brakeDecel": 8,
+  "comHeight": 0.53,
+  "suspension": {
+   "stiffness": 28600,
+   "damping": 2574,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#c9ccce",
+  "#f2f1ea",
+  "#1d1f22",
+  "#5c6f80",
+  "#2f5d9a",
+  "#8a1d24"
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "id": "dacia-sandero",
+ "make": "Dacia",
+ "model": "Sandero (I)",
+ "archetype": "utilitario",
+ "era": [
+  2008,
+  2012
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 6,
+ "dims": {
+  "length": 4.02,
+  "width": 1.75,
+  "height": 1.53,
+  "wheelbase": 2.59,
+  "track": 1.48,
+  "wheelRadius": 0.3,
+  "wheelWidth": 0.2,
+  "groundClearance": 0.16
+ },
+ "body": {
+  "belt": 0.92,
+  "noseH": 0.75,
+  "tailH": 0.95,
+  "hood": 0.95,
+  "deck": 0.12,
+  "wsRake": 0.68,
+  "rearRake": 0.4,
+  "tumble": 0.14,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "crown": 0.02,
+  "flare": 0.015,
+  "lamp": {
+   "h": [
+    0.45,
+    0.92
+   ],
+   "w": 1.2
+  },
+  "tail": {
+   "h": [
+    0.45,
+    0.9
+   ],
+   "w": 0.8
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 1050,
+  "powerKW": 55,
+  "maxSpeedKmh": 165,
+  "accel0to100": 13.5,
+  "brakeDecel": 8,
+  "comHeight": 0.55,
+  "suspension": {
+   "stiffness": 27300,
+   "damping": 2457,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#f2f1ea",
+  "#c9ccce",
+  "#5c6f80",
+  "#8a1d24",
+  "#2f5d9a",
+  "#1d1f22"
+ ]
+}

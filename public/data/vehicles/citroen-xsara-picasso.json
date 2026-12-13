@@ -1,0 +1,85 @@
+{
+ "id": "citroen-xsara-picasso",
+ "make": "Citroën",
+ "model": "Xsara Picasso",
+ "archetype": "monovolumen",
+ "era": [
+  1999,
+  2010
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 5,
+ "dims": {
+  "length": 4.27,
+  "width": 1.75,
+  "height": 1.64,
+  "wheelbase": 2.76,
+  "track": 1.5,
+  "wheelRadius": 0.3,
+  "wheelWidth": 0.2,
+  "groundClearance": 0.16
+ },
+ "body": {
+  "belt": 0.95,
+  "noseH": 0.76,
+  "tailH": 0.96,
+  "hood": 0.85,
+  "deck": 0.05,
+  "wsRake": 0.84,
+  "rearRake": 0.2,
+  "tumble": 0.13,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 3
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "crown": 0.02,
+  "lamp": {
+   "h": [
+    0.42,
+    0.95
+   ],
+   "w": 1.2
+  },
+  "tail": {
+   "h": [
+    0.55,
+    1.05
+   ],
+   "w": 0.6
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 1280,
+  "powerKW": 66,
+  "maxSpeedKmh": 170,
+  "accel0to100": 14,
+  "brakeDecel": 8,
+  "comHeight": 0.59,
+  "suspension": {
+   "stiffness": 33280,
+   "damping": 2995,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#c9ccce",
+  "#f2f1ea",
+  "#1d1f22",
+  "#5c6f80",
+  "#2f5d9a",
+  "#8a1d24"
+ ]
+}

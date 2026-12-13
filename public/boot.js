@@ -23,6 +23,7 @@ import { withWalls } from './sim/walls.js';
 import { Events } from './events/events.js';
 import { Race } from './events/race.js';
 import { ShopLabels } from './ui/shops.js';
+import { Monuments } from './ui/monuments.js';
 import { Net } from './net/net.js';
 
 THREE.ColorManagement.enabled = false;   // vertex colours are authored as display (sRGB) bytes and go straight to the screen
@@ -107,8 +108,9 @@ const teleport = (x, z, h, then) => { pending = { x, z, h, then }; ready = false
 // the street race (events/race.js, data/race.json): off by default, switch and «Ir a la salida» in the pause menu
 const raceData = await get('/data/race.json').catch(() => null), race = raceData?.map === mapId ? new Race({ scene, data: raceData, cells, solid: play.solid, closed: [play.ambient.closed, crowd.closed], peds: { db: pedsDb, walk: crowd.walk, Q }, teleport, play }) : null;
 if (race) pause.racePanel(race);
-const shops = await get('/data/businesses.json').then(d => d.map === mapId ? new ShopLabels(scene, d, cells, play.solid) : null).catch(() => null);   // names of the notable businesses (ui/shops.js)
+const shops = await get('/data/businesses.json').then(d => d.map === mapId ? new ShopLabels(scene, d, cells, play.solid, Q.shops) : null).catch(() => null);   // names of the notable businesses (ui/shops.js)
 if (shops) pause.shopsPanel(shops);
+const monuments = await get('/data/monuments.json').then(d => d.map === mapId ? new Monuments(scene, d, cells, Math.round((Q.shops || 40) * 0.6)) : null).catch(() => null);   // fountains, statues, bell gables (ui/monuments.js)
 const tr = transit && makeTransit({ T: transit, map: mapId, play, cells, pause, teleport, go });
 const net = auto || navigator.webdriver ? null : new Net({ scene, play, peds: pedsDb, walker: cfg.walker });   // everybody in one room (server/lobby.mjs)
 pause.onName = n => net?.setName(n);
@@ -144,6 +146,7 @@ renderer.setAnimationLoop(now => {
   if (ready) perf.time('events', () => events.update(dt, { x: focus.x, y: play.current.y, z: focus.z }, play.inCar ? [{ x: play.current.x, z: play.current.z, r: 2.5 }] : [{ x: play.player.x, z: play.player.z, r: 0.4 }], time.s?.light, time.mats.u.uNight.value));
   if (ready && race) perf.time('race', () => race.update(dt, focus, time.s?.light, time.mats.u.uNight.value));
   if (ready && shops) shops.update(dt || 0.016, cam);
+  if (ready && monuments) monuments.update(dt || 0.016, cam);
   if (ready && tr) tr.update();
   time.update(dt); if (time.clock !== clockTxt) $('clock').textContent = (clockTxt = time.clock) + ' · ' + t(time.s.band);
   const veh = t(vehicleName(play.vehicle)); if (veh !== vehTxt) $('veh').textContent = vehTxt = veh;

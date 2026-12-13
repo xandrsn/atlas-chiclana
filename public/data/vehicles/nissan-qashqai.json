@@ -1,0 +1,86 @@
+{
+ "id": "nissan-qashqai",
+ "make": "Nissan",
+ "model": "Qashqai (J11)",
+ "archetype": "suv",
+ "era": [
+  2013,
+  2021
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 6,
+ "dims": {
+  "length": 4.38,
+  "width": 1.806,
+  "height": 1.59,
+  "wheelbase": 2.646,
+  "track": 1.57,
+  "wheelRadius": 0.34,
+  "wheelWidth": 0.204,
+  "groundClearance": 0.18
+ },
+ "body": {
+  "belt": 0.98,
+  "noseH": 0.8,
+  "tailH": 1,
+  "hood": 1.05,
+  "deck": 0.12,
+  "wsRake": 0.7,
+  "rearRake": 0.5,
+  "tumble": 0.17,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "crown": 0.02,
+  "flare": 0.015,
+  "lamp": {
+   "h": [
+    0.5,
+    0.95
+   ],
+   "w": 1.3
+  },
+  "tail": {
+   "h": [
+    0.5,
+    0.95
+   ],
+   "w": 0.9
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 1400,
+  "powerKW": 81,
+  "maxSpeedKmh": 180,
+  "accel0to100": 12,
+  "brakeDecel": 8,
+  "comHeight": 0.57,
+  "suspension": {
+   "stiffness": 36400,
+   "damping": 3276,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#f2f1ea",
+  "#c9ccce",
+  "#1d1f22",
+  "#5c6f80",
+  "#8a1d24",
+  "#2f5d9a"
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "id": "fiat-500",
+ "make": "Fiat",
+ "model": "500 (II)",
+ "archetype": "utilitario",
+ "era": [
+  2007,
+  2024
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 5,
+ "dims": {
+  "length": 3.57,
+  "width": 1.63,
+  "height": 1.49,
+  "wheelbase": 2.3,
+  "track": 1.41,
+  "wheelRadius": 0.285,
+  "wheelWidth": 0.199,
+  "groundClearance": 0.13
+ },
+ "body": {
+  "belt": 0.86,
+  "noseH": 0.72,
+  "tailH": 0.88,
+  "hood": 0.75,
+  "deck": 0.1,
+  "wsRake": 0.62,
+  "rearRake": 0.38,
+  "tumble": 0.16,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "crown": 0.02,
+  "flare": 0.015,
+  "lamp": {
+   "h": [
+    0.4,
+    0.95
+   ],
+   "w": 1.1
+  },
+  "tail": {
+   "h": [
+    0.4,
+    0.95
+   ],
+   "w": 0.9
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 940,
+  "powerKW": 51,
+  "maxSpeedKmh": 160,
+  "accel0to100": 13.4,
+  "brakeDecel": 8,
+  "comHeight": 0.54,
+  "suspension": {
+   "stiffness": 24440,
+   "damping": 2200,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#f1efe6",
+  "#c9ccce",
+  "#8a1d24",
+  "#2f5d9a",
+  "#1d1f22",
+  "#9aa1a6"
+ ]
+}

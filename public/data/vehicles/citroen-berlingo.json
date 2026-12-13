@@ -1,0 +1,85 @@
+{
+ "id": "citroen-berlingo",
+ "make": "Citroën",
+ "model": "Berlingo (B9)",
+ "archetype": "monovolumen",
+ "era": [
+  2008,
+  2018
+ ],
+ "kind": "car",
+ "seats": 5,
+ "spawnWeight": 6,
+ "dims": {
+  "length": 4.38,
+  "width": 1.81,
+  "height": 1.8,
+  "wheelbase": 2.73,
+  "track": 1.54,
+  "wheelRadius": 0.31,
+  "wheelWidth": 0.201,
+  "groundClearance": 0.17
+ },
+ "body": {
+  "belt": 0.97,
+  "noseH": 0.8,
+  "tailH": 0.98,
+  "hood": 0.9,
+  "deck": 0,
+  "wsRake": 0.6,
+  "rearRake": 0.04,
+  "tumble": 0.08,
+  "windows": {
+   "from": 0.05,
+   "to": 0.95,
+   "panes": 2
+  }
+ },
+ "shape": {
+  "wsCurve": 0.92,
+  "crown": 0.025,
+  "lamp": {
+   "h": [
+    0.42,
+    0.9
+   ],
+   "w": 1.15
+  },
+  "tail": {
+   "h": [
+    0.4,
+    1.1
+   ],
+   "w": 0.5
+  }
+ },
+ "handling": {
+  "gears": 5,
+  "drive": "fwd",
+  "grip": 1,
+  "rearGrip": 0.95,
+  "driftFactor": 0.35,
+  "steerMaxDeg": 36,
+  "steerSpeedFalloff": 0.55,
+  "mass": 1350,
+  "powerKW": 73,
+  "maxSpeedKmh": 160,
+  "accel0to100": 13.5,
+  "brakeDecel": 8,
+  "comHeight": 0.65,
+  "suspension": {
+   "stiffness": 35100,
+   "damping": 3159,
+   "travel": 0.17,
+   "rollFactor": 0.75
+  }
+ },
+ "palette": [
+  "#f2f1ea",
+  "#c9ccce",
+  "#e6e2d2",
+  "#2e4f8a",
+  "#9c1f22",
+  "#1d1f22"
+ ]
+}
