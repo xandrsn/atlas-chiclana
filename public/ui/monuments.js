@@ -1,4 +1,5 @@
-// Small monuments with no hand-made zone (data/monuments.json, scripts/monuments.mjs: OSM, ODbL): fountains with water and a jet, statues and
+// Small monuments with no hand-made zone, and street furniture: bus shelters and stop poles, petrol stations, recycling points, car chargers.
+// Monuments (data/monuments.json, scripts/monuments.mjs: OSM, ODbL): fountains with water and a jet, statues and
 // busts on plinths, old cannons, water towers, wayside crosses, and a bell gable with its bell and cross on chapels that have no model.
 // Each is one merged low-poly mesh; the nearest MAX within VIEW m are built, at most 2 per tick.
 // shortcut: generic shape per kind, not each monument's real form (needs photos or scans), when to upgrade: per-monument models for the famous ones.
@@ -72,6 +73,50 @@ function belfry(b, top) {
   b.style('#2b2b2b').box(-0.04, 0.04, y + 3.8, y + 4.7, -0.36, -0.28); b.style('#2b2b2b').box(-0.25, 0.25, y + 4.35, y + 4.43, -0.36, -0.28);
 }
 
+/** bus shelter (marquesina): steel frame, glass back and side, roof, bench, a lit ad panel at one end, the stop's flag pole */
+function busShelter(b, glow) {
+  const W = 2.1, F = '#3b4047';
+  for (const x of [-W, W]) for (const z of [-0.55, 0.45]) b.style(F).box(x - 0.05, x + 0.05, 0, 2.45, z - 0.05, z + 0.05);
+  b.style('#dfe3e6').box(-W - 0.15, W + 0.15, 2.45, 2.6, -0.75, 0.75); b.style(F).box(-W - 0.15, W + 0.15, 2.4, 2.46, -0.75, 0.75);
+  b.style(F).box(-1.6, 1.0, 0.42, 0.48, -0.5, -0.15); for (const x of [-1.4, 0.8]) b.style(F).box(x - 0.03, x + 0.03, 0, 0.42, -0.35, -0.3);   // bench
+  glow.style('#b9d4dc').box(-W + 0.05, W - 0.05, 0.15, 2.35, -0.57, -0.55);   // glass back
+  glow.style('#f4f0e6').box(-W - 0.04, -W + 0.04, 0.3, 2.2, -0.45, 0.35);   // lit ad panel at the end
+  b.style('#c2c6ca').box(W + 0.4, W + 0.47, 0, 3.0, 0.55, 0.62); b.style('#1c5fa8').box(W + 0.2, W + 0.7, 2.5, 2.95, 0.53, 0.64); b.style('#f2f2f2').box(W + 0.28, W + 0.62, 2.6, 2.85, 0.52, 0.65);   // flag with the bus sign
+}
+function busPole(b) {
+  b.style('#c2c6ca').box(-0.035, 0.035, 0, 2.9, -0.035, 0.035);
+  b.style('#1c5fa8').box(-0.25, 0.25, 2.4, 2.9, -0.03, 0.03); b.style('#f2f2f2').box(-0.17, 0.17, 2.5, 2.8, -0.04, 0.04);
+  b.style('#e9e5da').box(-0.2, 0.2, 1.3, 1.9, 0.035, 0.08);   // timetable
+}
+/** petrol station: canopy on four columns over two pump islands, lit fascia, price totem on the road side (no brand) */
+function fuel(b, glow, size, s) {
+  const X = size / 2, Z = size * 0.32, H = 5.2, col = ['#c8102e', '#1d5aa6', '#0f8a3e', '#e87511'][s % 4];
+  for (const x of [-X * 0.6, X * 0.6]) for (const z of [-Z * 0.5, Z * 0.5]) b.style('#e4e4e0').box(x - 0.2, x + 0.2, 0, H, z - 0.2, z + 0.2);
+  b.style('#f1f1ee').box(-X, X, H, H + 0.9, -Z, Z); glow.style(col).box(-X - 0.02, X + 0.02, H + 0.15, H + 0.75, -Z - 0.02, Z + 0.02);
+  for (const x of [-X * 0.3, X * 0.3]) {
+    b.style('#9a958a').box(x - 0.6, x + 0.6, 0, 0.18, -Z * 0.75, Z * 0.75);
+    for (const z of [-Z * 0.35, Z * 0.35]) { b.style('#dcdcd6').box(x - 0.35, x + 0.35, 0.18, 1.9, z - 0.25, z + 0.25); glow.style('#2b3a44').box(x - 0.25, x + 0.25, 1.3, 1.7, z - 0.27, z + 0.27); b.style(col).box(x - 0.36, x + 0.36, 1.75, 1.95, z - 0.26, z + 0.26); }
+  }
+  const tz = Z + 4; b.style('#5d6166').box(-0.5, 0.5, 0, 0.4, tz - 0.3, tz + 0.3); b.style(col).box(-0.7, 0.7, 0.4, 5.5, tz - 0.2, tz + 0.2);
+  for (let i = 0; i < 3; i++) glow.style('#ffd25a').box(-0.5, 0.5, 1.2 + i * 0.75, 1.75 + i * 0.75, tz - 0.22, tz + 0.22);   // fuel prices
+  glow.style('#ffffff').box(-0.55, 0.55, 4.0, 5.1, tz - 0.22, tz + 0.22);
+}
+/** recycling point: glass igloo, packaging (yellow), paper (blue), organic (brown), rest (grey); lids and pedals */
+function recycling(b, s) {
+  const row = [['#2f7d3a', 1], ['#f2c400', 0], ['#2a64b0', 0], ['#7a5232', 0], ['#5d6468', 0]].slice(0, 3 + (s % 3));
+  let x = -(row.length * 1.7) / 2 + 0.8;
+  for (const [c, igloo] of row) {
+    if (igloo) b.style(c).loft([[0, x, 0, 0.75, 0.75], [1.2, x, 0, 0.7, 0.7], [1.6, x, 0, 0.35, 0.35], [1.7, x, 0, 0, 0]], 10);
+    else { b.style(c).box(x - 0.75, x + 0.75, 0.15, 1.35, -0.6, 0.6); b.style(c).box(x - 0.78, x + 0.78, 1.35, 1.5, -0.65, 0.65); b.style('#2b2b2b').box(x - 0.75, x + 0.75, 0, 0.15, -0.55, 0.55); b.style('#d9d9d9').box(x - 0.5, x + 0.5, 1.0, 1.08, 0.6, 0.62); }
+    x += 1.7;
+  }
+}
+function charger(b, glow) {
+  b.style('#e9ece8').box(-0.22, 0.22, 0, 1.55, -0.15, 0.15); b.style('#3b4047').box(-0.24, 0.24, 1.55, 1.65, -0.17, 0.17);
+  glow.style('#27d06a').box(-0.12, 0.12, 1.2, 1.45, 0.15, 0.16); b.style('#1c1c1c').box(-0.15, 0.15, 0.6, 1.0, 0.15, 0.2);
+  b.style('#9a958a').box(-0.4, 0.4, 0, 0.12, -0.3, 0.3);
+}
+
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 
 /** -> { b, glow } Builders for one item, in its local frame (yaw 0 = facing +z) */
@@ -79,6 +124,7 @@ export function parts([x, z, kind, name, , size = 1, top = 0]) {
   const b = new Builder(), glow = new Builder(), s = hash(name + x.toFixed(0) + z.toFixed(0));
   if (kind === 'fountain') fountain(b, size, glow, s); else if (kind === 'statue') statue(b, name, s); else if (kind === 'cannon') cannon(b);
   else if (kind === 'water_tower') waterTower(b, s); else if (kind === 'cross') cross(b); else if (kind === 'tower') tower(b, size); else if (kind === 'belfry') belfry(b, top);
+  else if (kind === 'bus_shelter') busShelter(b, glow); else if (kind === 'bus_pole') busPole(b); else if (kind === 'fuel') fuel(b, glow, size, s); else if (kind === 'recycling') recycling(b, s); else if (kind === 'charger') charger(b, glow);
   return { b, glow };
 }
 

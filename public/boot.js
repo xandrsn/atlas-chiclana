@@ -110,7 +110,7 @@ const raceData = await get('/data/race.json').catch(() => null), race = raceData
 if (race) pause.racePanel(race);
 const shops = await get('/data/businesses.json').then(d => d.map === mapId ? new ShopLabels(scene, d, cells, play.solid, Q.shops) : null).catch(() => null);   // names of the notable businesses (ui/shops.js)
 if (shops) pause.shopsPanel(shops);
-const monuments = await get('/data/monuments.json').then(d => d.map === mapId ? new Monuments(scene, d, cells, Math.round((Q.shops || 40) * 0.6)) : null).catch(() => null);   // fountains, statues, bell gables (ui/monuments.js)
+const monuments = await get('/data/monuments.json').then(d => d.map === mapId ? new Monuments(scene, d, cells, Q.shops || 40) : null).catch(() => null);   // fountains, statues, bell gables, bus shelters, petrol stations, recycling (ui/monuments.js)
 const tr = transit && makeTransit({ T: transit, map: mapId, play, cells, pause, teleport, go });
 const net = auto || navigator.webdriver ? null : new Net({ scene, play, peds: pedsDb, walker: cfg.walker });   // everybody in one room (server/lobby.mjs)
 pause.onName = n => net?.setName(n);
