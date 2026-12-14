@@ -114,7 +114,7 @@ function flagPole(b, x, z, col, h = 3.2) {   // feather flag
 }
 
 /** pure: the dressing of a storefront in board space (x along the wall, z out of it, y up from the pavement) -> { b: lit Builder, glow: unlit Builder }.
- *  kind decides it; wide: flat pavement 3.8 m out (room for tables / goods); top: height of the awning at the wall (under the name board); seed: per shop */
+ *  kind decides it; wide: depth of flat pavement out of the front in m (room for tables / goods; true = 3.8, falsy = none); top: height of the awning at the wall (under the name board); seed: per shop */
 export function frontParts(kind, w, col, wide, top = 2.95, seed = 0) {
   const b = new Builder(), glow = new Builder(), h = w / 2, yi = Math.min(2.95, top), yo = yi - 0.35, r = k => ((seed >>> (k * 3)) & 7) / 7;
   // roller-shutter box under the board, the door's grey frame: every Spanish shop has them
@@ -123,7 +123,7 @@ export function frontParts(kind, w, col, wide, top = 2.95, seed = 0) {
     const n = Math.max(2, Math.round(w / 0.5)), sw = w / n, plain = r(0) > 0.6;   // stripes about 50 cm, or a plain canvas
     for (let i = 0; i < n; i++) { b.style(plain || i % 2 ? (plain ? col : '#f4efe4') : col); slab(b, -h + i * sw, -h + (i + 1) * sw, yi, 1.3, yo); b.box(-h + i * sw, -h + (i + 1) * sw, yo - 0.2, yo, 1.28, 1.32); }   // canvas + valance
     b.style('#2e2e2e'); for (const x of [-h, h]) b.box(x - 0.02, x + 0.02, yo, yi, -0.4, 1.3);   // folding arms
-    if (wide && kind !== 'fast_food') { const par = r(1) > 0.5 ? '#f2ead8' : col; for (let x = -h + 1.0; x <= h - 1.0; x += 2.6) table(b, x, 2.6, kind === 'cafe' ? '#e9e2d0' : '#f4f1ea', par); }
+    if (wide && kind !== 'fast_food') { const tz = wide === true ? 2.6 : Math.min(2.6, wide - 0.6); const par = r(1) > 0.5 ? '#f2ead8' : col; for (let x = -h + 1.0; x <= h - 1.0; x += 2.6) table(b, x, tz, kind === 'cafe' ? '#e9e2d0' : '#f4f1ea', par); }
     if (kind !== 'fast_food') aframe(b, h - 0.35, 0.5);
   }
   if (kind === 'bank') { b.style('#59616b').box(-0.45, 0.45, 0.85, 1.85, -0.4, 0.12); b.style('#151a20').box(-0.3, 0.3, 1.35, 1.7, 0.12, 0.13); b.style('#30363d').box(-0.35, 0.35, 1.0, 1.2, 0.12, 0.3); glow.style('#7ec8ff').box(-0.28, 0.28, 1.37, 1.68, 0.13, 0.135); }
@@ -209,8 +209,12 @@ export class ShopLabels {
     }
     this.scene.add(G); return G;
   }
-  /** flat pavement 3.8 m out of the front: no kerb (road) under the tables or goods */
-  flat(P, base) { const gy = d => this.cells.ground.terrain(P.x + Math.sin(P.yaw) * d, P.z + Math.cos(P.yaw) * d)?.y ?? -1e9; return Math.abs(gy(3.8) - base) < 0.06 && Math.abs(gy(2.4) - base) < 0.06; }
+  /** depth of the flat pavement out of the front (0 when under 1.9 m): tables and goods stay on the sidewalk, the kerb (sidewalks.mjs, 0.12 m) ends it */
+  flat(P, base) {
+    const gy = d => this.cells.ground.terrain(P.x + Math.sin(P.yaw) * d, P.z + Math.cos(P.yaw) * d)?.y ?? -1e9; let d = 0.6, y = base;
+    while (d < 3.8) { const n = gy(d + 0.3); if (Math.abs(n - y) > 0.05) break; y = n; d += 0.3; }
+    return d >= 1.9 ? Math.min(3.8, d) : 0;
+  }
   drop(s) { this.scene.remove(s); s.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.material !== FRONT_MAT && o.material !== GLOW_MAT) { if (!SHARED.has(o.material.map)) o.material.map?.dispose(); o.material.dispose(); } }); }
   update(dt, cam) {
     if (!this.on || (this.T -= dt) > 0) return; this.T = 0.5;   // 0.1 while fronts are still being built

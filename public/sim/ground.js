@@ -10,6 +10,7 @@
 //   -> { y, blocked, ceil (lowest roof above y, Infinity in the open), layer: 'terrain'|'deck'|'level'|'none', id }
 export const CAR = { step: 0.6, maxDrop: 1.2, foot: false };
 export const FOOT = { step: 0.5, maxDrop: Infinity, foot: true };
+const KERB_H = 0.12, KERB_CH = 0.3;   // scripts/bake/plugins/sidewalks.mjs SIDEWALK: pavement over the asphalt, chamfer width
 const LIFT = 0, DECK_T = 1.3, SLAB_T = 0.5, GB = 32, NONE = { surfaces: [], holes: [], solids: [] };   // level rects bucketed on a GB m grid (Madrid's tunnels: ~10k rects)
 
 /** oriented rectangle helpers: r = { c: [x, z], u: [ux, uz] (unit, long axis), hl, hw } -> local (s along u, t across) or null when outside */
@@ -23,6 +24,21 @@ export class Ground {
   constructor(cells, levels) {
     this.cells = cells; this.L = { surfaces: [], holes: [], solids: [], ...(levels || {}) }; this.B = new Map();
     for (const kind of ['surfaces', 'holes', 'solids']) for (const r of this.L[kind]) this.put(kind, r);
+    this.KB = new Map();   // sidewalk bands [ax, az, bx, bz, t0, t1] (t: signed offset to the left normal) on the same grid
+    for (const k of this.L.kerbs || []) { const e = Math.max(Math.abs(k[4]), Math.abs(k[5]));
+      for (let i = Math.floor((Math.min(k[0], k[2]) - e) / GB); i <= Math.floor((Math.max(k[0], k[2]) + e) / GB); i++) for (let j = Math.floor((Math.min(k[1], k[3]) - e) / GB); j <= Math.floor((Math.max(k[1], k[3]) + e) / GB); j++) {
+        const key = i + ',' + j; let b = this.KB.get(key); if (!b) this.KB.set(key, b = []); b.push(k); } }
+  }
+  /** height of the pavement over the ground at (x, z): 0 off any sidewalk, KERB_H on it, ramped across the kerb's chamfer */
+  kerb(x, z) {
+    const K = this.KB.get(Math.floor(x / GB) + ',' + Math.floor(z / GB)); if (!K) return 0;
+    let h = 0;
+    for (const [ax, az, bx, bz, t0, t1] of K) {
+      const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, px = x - ax, pz = z - az, s = (px * dx + pz * dz) / L; if (s < 0 || s > L) continue;
+      const t = (-px * dz + pz * dx) / L, d = t0 > 0 ? t - t0 : t0 - t; if (d < 0 || d > Math.abs(t1 - t0)) continue;
+      h = Math.max(h, KERB_H * Math.min(1, d / KERB_CH));
+    }
+    return h;
   }
   /** bucket a level rect; del = take it out again (run-time rects: the race's stiles, events/race.js) */
   put(kind, r, del = false) {
@@ -37,7 +53,7 @@ export class Ground {
   terrain(x, z) {
     const cs = this.cells, S = cs.S, c = cs.byKey.get(Math.floor(x / S) + ',' + Math.floor(z / S)); if (!c || !c.hm) return null;
     const N = c.N, st = S / (N - 1), u = (x - c.i * S) / st, v = (z - c.j * S) / st, iu = Math.min(N - 2, u | 0), iv = Math.min(N - 2, v | 0), fu = u - iu, fv = v - iv, h = c.hm, o = iv * N + iu;
-    return { c, y: Math.max(0.2, (h[o] * (1 - fu) + h[o + 1] * fu) * (1 - fv) + (h[o + N] * (1 - fu) + h[o + N + 1] * fu) * fv) };
+    return { c, y: Math.max(0.2, (h[o] * (1 - fu) + h[o + 1] * fu) * (1 - fv) + (h[o + N] * (1 - fu) + h[o + N + 1] * fu) * fv) + this.kerb(x, z) };
   }
   /** every surface at (x, z): [{ y, roof (underside height), head (own ceiling or Infinity), layer, id, foot }] */
   surfaces(x, z) {
