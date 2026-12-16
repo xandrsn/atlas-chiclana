@@ -1,0 +1,14 @@
+{
+ "id": "bici-paseo",
+ "make": "Bicicleta",
+ "model": "Bici de paseo",
+ "archetype": "bici",
+ "era": [1990, 2008],
+ "kind": "bike",
+ "seats": 1,
+ "spawnWeight": 0,
+ "dims": { "length": 1.75, "width": 0.6, "height": 1.05, "wheelbase": 1.08, "track": 0, "wheelRadius": 0.34, "wheelWidth": 0.04, "groundClearance": 0.25 },
+ "body": { "bicycle": true },
+ "handling": { "gears": 1, "drive": "rwd", "grip": 0.85, "rearGrip": 0.85, "driftFactor": 0.2, "steerMaxDeg": 30, "steerSpeedFalloff": 0.5, "comHeight": 1, "mass": 90, "powerKW": 0.7, "maxSpeedKmh": 38, "accel0to100": 16, "brakeDecel": 6, "suspension": { "stiffness": 7000, "damping": 700, "travel": 0.04, "rollFactor": 0 } },
+ "palette": ["#2a8c82", "#d8282f", "#e8e6e0", "#2f2f33", "#f2c14e", "#3a7bd5"]
+}

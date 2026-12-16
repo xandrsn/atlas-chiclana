@@ -1,0 +1,14 @@
+{
+ "id": "skate-tabla",
+ "make": "Monopatín",
+ "model": "Tabla de skate",
+ "archetype": "skate",
+ "era": [1990, 2008],
+ "kind": "bike",
+ "seats": 1,
+ "spawnWeight": 0,
+ "dims": { "length": 0.82, "width": 0.22, "height": 0.12, "wheelbase": 0.52, "track": 0, "wheelRadius": 0.03, "wheelWidth": 0.2, "groundClearance": 0.06 },
+ "body": { "skate": true },
+ "handling": { "gears": 1, "drive": "rwd", "grip": 0.8, "rearGrip": 0.8, "driftFactor": 0.3, "steerMaxDeg": 22, "steerSpeedFalloff": 0.4, "comHeight": 0.9, "mass": 80, "powerKW": 0.5, "maxSpeedKmh": 30, "accel0to100": 14, "brakeDecel": 4, "suspension": { "stiffness": 9000, "damping": 900, "travel": 0.02, "rollFactor": 0 } },
+ "palette": ["#d8282f", "#2f2f33", "#f2c14e", "#3a7bd5", "#7cc47a", "#e8e6e0"]
+}

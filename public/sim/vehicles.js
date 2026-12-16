@@ -37,5 +37,5 @@ export function camFor(base, spec) {
 }
 
 /** HUD text for the vehicle in use: the real make and model; types without a real model yet show their type. '' on foot */
-const TYPE = { autobus: 'Autobús', camion: 'Camión', basura: 'Camión de basura', moto: 'Moto', scooter: 'Escúter', topadora: 'Topadora', tram: 'Tranvía' };
+const TYPE = { skate: 'Monopatín', bici: 'Bicicleta', autobus: 'Autobús', camion: 'Camión', basura: 'Camión de basura', moto: 'Moto', scooter: 'Escúter', topadora: 'Topadora', tram: 'Tranvía' };
 export const vehicleName = s => !s ? '' : TYPE[s.archetype ?? s.kind] ?? `${s.make} ${s.model}`;

@@ -13,6 +13,8 @@ const _m = new THREE.Matrix4(), _l = new THREE.Matrix4(), _v = new THREE.Vector3
 /** seat of a bike spec in its model frame (vehicles/carmesh.js bike(): scooter seat over the rear body, motorbike seat behind the tank) */
 export function bikeSeat(spec) {
   const r = spec.dims.wheelRadius, z = spec.dims.wheelbase / 2;
+  if (spec.body?.skate) return { x: 0, y: 0.12, z: 0 };   // standing on the deck
+  if (spec.body?.bicycle) return { x: 0, y: r + 0.58, z: -0.15 };
   return spec.body?.scooter ? { x: 0, y: r + 0.47, z: -z + 0.22 } : { x: 0, y: r + 0.5, z: -z * 0.45 };
 }
 
@@ -81,10 +83,15 @@ export class Board {
         const b = bikeSeat(q.v.spec);
         [x, , z, yaw] = q.dir > 0 && u < 0.35 ? this.from(q, vMesh, sx, sz, 0, ss(0, 0.35, u)) : [sx, 0, sz, 0];
         x = lerp(x, b.x, ss(0.4, 0.9, w)); y = lerp(0, b.y, ss(0.45, 0.95, w)); z = lerp(z, b.z, ss(0.4, 0.9, w));
-        r.seq(T, [[0, r.key('stand')], [0.15, r.key('stand')], [0.5, r.key('mount')], [1, r.key('bike')]], w); key = 'mount'; fade = 0.15;
+        if (q.v.spec.body?.skate) r.seq(T, [[0, r.key('stand')], [0.4, r.key('stand')], [1, r.key('skate')]], w);   // step on
+        else r.seq(T, [[0, r.key('stand')], [0.15, r.key('stand')], [0.5, r.key('mount')], [1, r.key('bike')]], w);
+        key = 'mount'; fade = 0.15;
       }
     } else if (!q && inV && this.kind(inV) === 'bike') {   // riding: seated, hands on the bars
-      const b = bikeSeat(inV.spec); x = b.x; y = b.y; z = b.z; yaw = 0; T.set(r.key('bike')); key = 'bike';
+      const b = bikeSeat(inV.spec), bd = inV.spec.body || {}; x = b.x; y = b.y; z = b.z; yaw = 0;
+      if (bd.skate) { T.set(r.key('skate')); key = 'skate'; }
+      else if (bd.bicycle) { this.cr = (this.cr || 0) + dt * inV.sim.v / 0.9; r.cycle(T, this.cr); key = 'cycle'; fade = 0.05; }   // crank turns with the wheel (gear ~2.6)
+      else { T.set(r.key('bike')); key = 'bike'; }
     }
     if (this.door) { this.ang += (door - this.ang) * Math.min(1, dt * 30); this.door.rotation.y = -this.ang; }
     if (key === null) return null;

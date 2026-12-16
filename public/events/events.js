@@ -7,7 +7,7 @@ import { Builder, rng, pick } from '../lowpoly.js';
 import { Crowd } from '../peds/crowd.js';
 import { sunLit } from '../render/shadow.js';
 
-const D2R = Math.PI / 180, R = 6378137, BUDGET = 6, KEY = 'v2.events', V3 = THREE.Vector3;
+const D2R = Math.PI / 180, R = 6378137, BUDGET = 6, KEY = 'v2.events2', V3 = THREE.Vector3;
 const store = (v) => { try { return v === undefined ? localStorage.getItem(KEY) : localStorage.setItem(KEY, v); } catch { return null; } };
 
 /** lon/lat -> local metres of a map (same maths as public/js/geo.js; x east, z south) */
@@ -61,7 +61,7 @@ if (kd > 0.5) {
 /** geometry kit: oriented boxes into one Builder, snapped to the ground */
 export function kit(gy, seed, dry = () => true) {
   const B = new Builder(), r = rng(seed), api = {
-    B, r, gy,
+    B, r, gy, dry,
     /** box from centre + half-vectors */
     ob3(c, ex, ey, ez, col, k = 0, glow = 0, pv = [0, 0, 0]) {
       if (!dry(c[0], c[2])) return;   // nothing stands on water
@@ -170,10 +170,21 @@ const BUILD = {
     const { K, ev, pr } = E, L = E.data, el = L.design.elements, W = e => pr(e.at[0], e.at[1]);
     const garl = el.filter(e => e.kind === 'garland').map(W).sort((a, b) => a[1] - b[1]), axis = garl.flat(), cas = el.filter(e => e.kind === 'caseta');
     const bulbCols = ['#ffd27a', '#ff7a5a', '#fff1c8', '#8ad0ff', '#ffb0d0'];
-    for (const e of cas) {   // striped canopy over the front of every booth + a bulb string along its front edge
-      const [x, z] = W(e), [w, , d] = e.size, yaw = yawOf(e.rot), fx = Math.sin(e.rot * D2R), fz = -Math.cos(e.rot * D2R), q = d / 2 + 1.3, cx = x + fx * q, cz = z + fz * q;
-      K.ob(x, z, w * 0.96, d * 0.96, e.size[1] * 0.96, yaw, e.color || '#c8322b');   // slightly inside the baked booth (if it is there): never z-fights, and shows when the bake lacks it
-      K.awning(cx, cz, w, 3, yaw, 2.4, 3.3, e.color || '#c8322b', '#fbf6ec');
+    const LONA = '#f3efe6', B = K.B;
+    for (const e of cas) {   // caseta: lona walls, striped gable roof (ridge front to back), coloured fronton outlined in bulbs, green railing with a gap, tables; striped porch canopy
+      const [x, z] = W(e), [w, h, d] = e.size, col = e.color || '#c8322b', yaw = yawOf(e.rot), fx = Math.sin(e.rot * D2R), fz = -Math.cos(e.rot * D2R), q = d / 2 + 1.3, cx = x + fx * q, cz = z + fz * q;
+      const c = Math.cos(yaw), s = Math.sin(yaw), P = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c], g = K.gy(x, z), ridge = h + Math.min(2.2, w * 0.15);
+      const V = (lx, y, lz) => { const [a, b] = P(lx, lz); return new V3(a, g + y, b); };
+      for (const sx of [-1, 1]) K.ob(...P(sx * w / 2, 0), 0.12, d, h, yaw, LONA);
+      K.ob(...P(0, -d / 2), w, 0.12, h, yaw, LONA);
+      for (const sx of [-1, 1]) K.awning(...P(sx * w / 4, 0), d + 0.3, w / 2 + 0.2, yaw - sx * Math.PI / 2, ridge, h - 0.1, col, LONA);   // roof halves: eave on the side wall, high edge on the ridge
+      if (K.dry(x, z)) { B.style(col).rig(0, [0, 0, 0]); for (const o of [-1, 1]) { B.ctr = V(0, h, d / 2 - o); B.tri(V(-w / 2, h, d / 2), V(w / 2, h, d / 2), V(0, ridge, d / 2)); } B.ctr = null; }
+      K.ob(...P(0, d / 2 + 0.05), w, 0.1, 0.5, yaw, col, h - 0.5);   // fringe under the fronton
+      for (let i = 0; i <= 14; i++) { const t = i / 14, [bx, bz] = P(-w / 2 + w * t, d / 2 + 0.15); K.ob3([bx, g + h + (ridge - h) * (1 - Math.abs(2 * t - 1)) + 0.08, bz], [0.08, 0, 0], [0, 0.08, 0], [0, 0, 0.08], bulbCols[i % 5], 0, 1); }
+      const gap = Math.min(3, w * 0.3), seg = w / 2 - gap / 2;
+      for (const sx of [-1, 1]) K.ob(...P(sx * (gap / 2 + seg / 2), d / 2 + 0.1), seg, 0.1, 1, yaw, '#2e6b3a', 0.05);
+      for (let i = 0; i < 6; i++) K.ob(...P((i % 3 - 1) * w * 0.28, (i < 3 ? 0.18 : -0.15) * d), 1, 1, 0.75, yaw, '#f4f4f0');   // tables
+      K.awning(cx, cz, w, 3, yaw, 2.4, 3.3, col, '#fbf6ec');
       K.bulbs(cx + fx * 1.5 - Math.cos(yaw) * w / 2, cz + fz * 1.5 + Math.sin(yaw) * w / 2, cx + fx * 1.5 + Math.cos(yaw) * w / 2, cz + fz * 1.5 - Math.sin(yaw) * w / 2, 2.4, 0.3, 10, bulbCols);
     }
     yield;
@@ -184,9 +195,34 @@ const BUILD = {
     }
     for (const s of [-1, 1]) K.bulbs(...offset(axis.slice(0, 4), 9 * s), 4.5, 0.5, 4, bulbCols);
     yield;
-    // portada: lit arch (the baked one stays; this adds the bulbs outlining it)
-    const por = el.find(e => e.kind === 'portada'), [px, pz] = W(por), py = yawOf(por.rot);
-    for (let i = 0; i <= 28; i++) { const t = i / 28 - 0.5, h = por.size[1] - 1 * Math.abs(t) * 0; K.ob3([px + Math.cos(py) * t * 34, K.gy(px, pz) + h + 0.4, pz - Math.sin(py) * t * 34], [0.12, 0, 0], [0, 0.12, 0], [0, 0, 0.12], bulbCols[i % 5], 0, 1); }
+    // portada: lit gate of three arches between two towers, white frame and coloured panels, every opening outlined in bulbs on both faces
+    const por = el.find(e => e.kind === 'portada'), [px, pz] = W(por), py = yawOf(por.rot), [PW, PH, PD] = por.size, pg = K.gy(px, pz), pc = Math.cos(py), ps = Math.sin(py);
+    const at = (t, y, q = 0) => [px + pc * t + ps * q, pg + y, pz - ps * t + pc * q], hw = PW / 2, WH = '#f6f1e4', RC = por.color || '#c8322b';
+    const slab = (t0, t1, y0, y1, cl, dz = PD) => K.ob3(at((t0 + t1) / 2, (y0 + y1) / 2), [pc * (t1 - t0) / 2, 0, -ps * (t1 - t0) / 2], [0, (y1 - y0) / 2, 0], [ps * dz / 2, 0, pc * dz / 2], cl);
+    const ring = (t0, t1, y0, y1) => { for (const [a, b] of [[[t0, y0], [t0, y1]], [[t1, y0], [t1, y1]], [[t0, y1], [t1, y1]]]) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.8)); for (let i = 0; i <= n; i++) for (const q of [-1, 1]) K.ob3(at(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, q * (PD / 2 + 0.1)), [0.1, 0, 0], [0, 0.1, 0], [0, 0, 0.1], bulbCols[i % 5], 0, 1); } };
+    const tw = 3.4, pin = 5.2, pil = 1.2;   // tower width, centre pillars at +-pin (pil thick)
+    for (const sg of [-1, 1]) {
+      const [t0, t1] = sg < 0 ? [-hw, -hw + tw] : [hw - tw, hw];
+      slab(t0, t1, 0, PH - 2, WH); slab(t0 + 0.6, t1 - 0.6, PH - 2, PH, RC); ring(t0, t1, 0.4, PH - 2);   // towers and their caps
+      const [o0, o1] = sg < 0 ? [-hw + tw, -pin] : [pin, hw - tw];   // side arch
+      slab(sg < 0 ? -pin : pin - pil, sg < 0 ? -pin + pil : pin, 0, 13, WH); slab(o0, o1, 8.5, 9.6, WH); slab(o0, o1, 9.6, 12.6, RC, PD * 0.6); ring(o0, o1, 0, 8.5);
+    }
+    slab(-pin, pin, 12.6, 14, WH); slab(-pin + 0.8, pin - 0.8, 14, PH - 3, RC, PD * 0.6); slab(-2, 2, PH - 3, PH - 1, WH);   // central lintel, crest and its top
+    ring(-pin + pil, pin - pil, 0, 12.6); ring(-pin + 0.8, pin - 0.8, 14, PH - 3); ring(-2, 2, PH - 3, PH - 1);
+    yield;
+    for (const e of el.filter(e => e.kind === 'kiosk')) { const [x, z] = W(e), [kw, , kd] = e.size; K.stall(x, z, yawOf(e.rot), kw, kd, e.color || '#c8322b', '#fbf6ec', pick(K.r, ['#e8c27a', '#c9a464', '#f2e6c8', '#d8a0b0'])); }   // churrerias, turron, tombolas
+    for (const e of el.filter(e => e.kind === 'carousel')) {   // tiovivo: round deck, striped canopy, horses on poles (all turning about the centre pole)
+      const [x, z] = W(e), r = e.size[0], g = K.gy(x, z), pv = [x, g, z], cc = e.color || '#c8322b', hs = r * Math.sin(Math.PI / 12) + 0.05;
+      for (let k = 0; k < 12; k++) {
+        const a = k / 12 * 6.2832, c = Math.cos(a), s = Math.sin(a), sec = (rr, y, hh, cl, glow = 0) => K.ob3([x + c * rr / 2, g + y, z + s * rr / 2], [c * rr / 2, 0, s * rr / 2], [0, hh, 0], [-s * hs * rr / r, 0, c * hs * rr / r], cl, 3, glow, pv);
+        sec(r, 0.3, 0.3, '#d8c9a0'); sec(r, 3.6, 0.2, k & 1 ? cc : '#fbf6ec'); sec(r * 0.6, 4.3, 0.25, k & 1 ? '#fbf6ec' : cc);
+        const hx = x + Math.cos(a + 0.26) * r * 0.75, hz = z + Math.sin(a + 0.26) * r * 0.75, ty = a + 0.26 + Math.PI / 2;
+        K.ob3([hx, g + 1.9, hz], [0.04, 0, 0], [0, 1.7, 0], [0, 0, 0.04], '#d9b45a', 3, 0, pv);
+        K.ob3([hx, g + 1.2 + (k & 1) * 0.35, hz], [Math.cos(ty) * 0.15, 0, Math.sin(ty) * 0.15], [0, 0.25, 0], [-Math.sin(ty) * 0.55, 0, Math.cos(ty) * 0.55], k % 3 ? '#f4f0e6' : '#5a3a22', 3, 0, pv);
+        K.ob3([x + c * r, g + 3.4, z + s * r], [0.09, 0, 0], [0, 0.09, 0], [0, 0, 0.09], bulbCols[k % 5], 3, 1, pv);
+      }
+      K.ob3([x, g + 2.4, z], [0.25, 0, 0], [0, 2.4, 0], [0, 0, 0.25], '#d9b45a', 3, 0, pv);
+    }
     yield;
     // noria (rigid wheel + hanging gondolas, turning in the shader) and two spinning rides to the east of the fairground
     const [ax, az] = [garl[Math.floor(garl.length * 0.3)][0] + 58, garl[Math.floor(garl.length * 0.3)][1]], Rr = 15, hub = [ax, K.gy(ax, az) + Rr + 3, az], n = [1, 0, 0], t = [0, 0, 1];
@@ -207,6 +243,22 @@ const BUILD = {
       K.ob3([x, g + 0.5, z], [1.4, 0, 0], [0, 0.5, 0], [0, 0, 1.4], '#3a3d44');
       for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832, ex = x + Math.cos(a) * 4.2, ez = z + Math.sin(a) * 4.2; K.ob3([(x + ex) / 2, g + 3.2, (z + ez) / 2], [Math.cos(a) * 2.2, 0, Math.sin(a) * 2.2], [0, 0.12, 0], [0.12, 0, 0.12], '#d8d8d8', 3, 0, pv); K.ob3([ex, g + 2.4, ez], [0.7, 0, 0], [0, 0.5, 0], [0, 0, 0.7], col, 3, 0, pv); K.ob3([ex, g + 3.1, ez], [0.1, 0, 0], [0, 0.1, 0], [0, 0, 0.1], bulbCols[k % 5], 3, 1, pv); }
       K.ob3([x, g + 3.2, z], [0.5, 0, 0], [0, 0.4, 0], [0, 0, 0.5], '#ffd27a', 3, 1, pv);
+    }
+    yield;
+    {   // coches de choque: dark floor under a lit roof on poles, little cars with their trolley poles
+      const x = ax + 24, z = az + 36, cols = ['#e23c3c', '#2f6fe0', '#f2c230', '#30b060', '#f08cb5', '#e67e22'];
+      K.ob(x, z, 22, 14, 0.35, 0, '#34373e'); K.ob(x, z, 22.6, 14.6, 0.5, 0, '#1f6fb5', 5);
+      for (const dx of [-11, 0, 11]) for (const dz of [-7, 7]) K.ob(x + dx, z + dz, 0.3, 0.3, 5, 0, '#c9ccd2', 0.35);
+      for (const dz of [-7.4, 7.4]) { K.ob(x, z + dz, 22.6, 0.2, 1.1, 0, '#f2c230', 4.4, { glow: 1 }); K.bulbs(x - 11.3, z + dz * 1.02, x + 11.3, z + dz * 1.02, 5.6, 0, 24, bulbCols); }
+      for (let i = 0; i < 10; i++) { const cx = x - 8 + (i % 5) * 4 + K.r() * 1.2, cz = z + (i < 5 ? -3 : 3) + K.r() * 1.2, a = K.r() * 6.28; K.ob(cx, cz, 1.3, 2, 0.55, a, cols[i % 6], 0.4); K.ob(cx, cz, 0.06, 0.06, 4.2, a, '#9aa0a8', 0.9); }
+    }
+    {   // barco pirata: hull swung out on two A-frames (frozen at the top of its swing)
+      const x = ax + 24, z = az - 36, g = K.gy(x, z), hy = g + 12, th = 0.45, ca = Math.cos(th), sa = Math.sin(th);
+      for (const dz of [-2.2, 2.2]) for (const s of [-1, 1]) K.ob3([x + s * 3.5, g + 6, z + dz], [-s * 3.5, 6, 0], [0.25, 0, 0], [0, 0, 0.25], '#9aa0a8');
+      const hc = [x + sa * 8, hy - ca * 8, z];
+      K.ob3(hc, [ca * 7.5, sa * 7.5, 0], [-sa * 1.3, ca * 1.3, 0], [0, 0, 1.7], '#6b4423'); K.ob3([hc[0] - sa * 1.5, hc[1] + ca * 1.5, z], [ca * 7, sa * 7, 0], [-sa * 0.2, ca * 0.2, 0], [0, 0, 1.75], '#c8322b');
+      for (const s of [-1, 1]) K.ob3([(x + hc[0] + s * ca * 6) / 2, (hy + hc[1] + s * sa * 6) / 2, z], [(hc[0] + s * ca * 6 - x) / 2, (hc[1] + s * sa * 6 - hy) / 2, 0], [0.2, 0, 0], [0, 0, 0.2], '#d8d8d8');
+      K.ob3([x, hy, z], [0.4, 0, 0], [0, 0.4, 0], [0, 0, 2.6], '#3a3d44'); K.bulbs(x - 7, z + 3, x + 7, z + 3, 1.2, 0, 14, bulbCols);
     }
     yield;
     for (let i = 0; i < 5; i++) {   // horse-drawn carriages parked along the Real street
@@ -269,7 +321,7 @@ export class Events {
   /** opts: scene, cat (data/events.json), map, origin ({lat, lon}), cells, db (data/peds.json), walk, Q, closed (traffic closures [x, z, r]), get (json fetch), crowd (the ambient Crowd: its pavements are reused) */
   constructor(o) {
     Object.assign(this, o); this.pr = projector(o.origin); this.list = o.cat.events.filter(e => e.map === o.map); this.on = {}; this.act = new Map(); this.mat = null;
-    try { const s = JSON.parse(store() || '{}'); for (const e of this.list) this.on[e.id] = s[e.id] === true; } catch { for (const e of this.list) this.on[e.id] = false; }   // default: all off
+    try { const s = JSON.parse(store() || '{}'); for (const e of this.list) this.on[e.id] = typeof s[e.id] === 'boolean' ? s[e.id] : e.on === true; } catch { for (const e of this.list) this.on[e.id] = e.on === true; }   // default: the catalogue's on (the feria), the rest off; v2.events2: old saves predate it
     for (const e of this.list) { const [x, z] = this.pr(e.place.lon, e.place.lat); e.x = x; e.z = z; }
     const q = new URLSearchParams(location.search).get('events'); if (q) for (const id of q.split(',')) if (id in this.on) this.on[id] = true;   // ?events=<id>,<id> switches on for this visit (benchmarks, captures)
   }

@@ -26,6 +26,7 @@ import { Lights, vehicleLights } from '../render/lights.js';
 import { heliDims } from '../vehicles/helimesh.js';
 import { Wrecks, crashFx, smokeTick } from '../render/wrecks.js';
 import { flipped } from './crash.js';
+import { GameAudio } from './audio.js';
 import { Skin } from '../render/dent.js';
 import { PIVOT, GROUSERS, TRACK_LOOP, TRACK_PATH } from '../vehicles/dozermesh.js';
 import { Helipads } from '../traffic/helipads.js';
@@ -90,7 +91,9 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
   };
   const wrecks = new Wrecks({ scene, mat: vehMat, fx, specs: roads, groundAt: (x, z) => cells.ground.terrain(x, z)?.y ?? null, blocked: (x, z, h, hw, hl, y) => solid.hits(x, z, h, hw, hl, y + 1, y + 1.6), onDrop: w => w.origin && amb.release(w.origin) });
   amb.onBump = (o, J, k, mb) => { const w = wrecks.spawn(o); if (w) wrecks.hurt(w, J / mb, k.px, k.pz, k.nx, k.nz); return !!w; };   // a traffic car that gets hit leaves the fleet: a wreck with its own dents
+  const audio = new GameAudio(); onKey('KeyK', () => { audio.mute = !audio.mute; });   // procedural sound (sim/audio.js); K mutes
   car.onHit = (c, e) => {
+    if (inV === vehicles[0]) audio.thud(e.dv / 15);
     const b = { x: c.x, y: c.y, z: c.z, h: c.h, hl: c.p.halfL ?? 2.2, hw: c.p.halfW ?? 0.85 };
     if (c.p.skid) {   // the bulldozer shrugs it off: a building facade sheds rubble and dust
       if (e.kind === 'wall' && e.dv > 4) { for (let k = 0; k < Math.min(9, e.dv); k++) fx.chunk(e.px + (Math.random() - 0.5) * 2, c.y + 1 + Math.random() * 2, e.pz + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3, [0.12 + Math.random() * 0.18, 0.1 + Math.random() * 0.12, 0.12 + Math.random() * 0.18], Math.random() < 0.5 ? '#b3ada0' : '#8d867a'); for (let k = 0; k < 6; k++) fx.smoke(e.px, c.y + 1.5, e.pz, 0.2, 2.2); }
@@ -208,6 +211,10 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
     if (r.t > 12) { r.on = false; if (inV) ped.visible = pShadow.visible = false; }
   };
   const yardTick = () => { for (const y of yards) if (!y.done && dzSpec) { const g = cells.ground.terrain(y.x, y.z); if (g) { y.done = true; amb.park(dzSpec.id, dzSpec.palette[0], y.x, g.y, y.z, y.h); } } };
+  // a skateboard and a bicycle parked by the player at the start (F to ride; cheats HH5 / HH6 bring more)
+  const rides = ['skate-tabla', 'bici-paseo'].filter(id => roads.some(s => s.id === id)).map((id, k) => ({ id, side: k ? -1 : 1 }));
+  const rideTick = () => { for (const r of rides) if (!r.done) { const o = player, c = Math.cos(o.h), n = Math.sin(o.h), x = o.x + c * 1.8 * r.side - n * 1.5, z = o.z - n * 1.8 * r.side - c * 1.5, g = cells.ground.terrain(x, z);
+    if (g) { r.done = true; const sp = roads.find(s => s.id === r.id); amb.park(r.id, sp.palette[0], x, g.y, z, o.h); } } };
 
   const api = {
     player, cam, solid, dbgWalls, vehicles, wrecks, fx, yards, get skin() { return skin; }, rider, ambient: amb, debris, heli, pads, roads, get model() { return model; }, setModel,
@@ -235,7 +242,7 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
         const d = Math.max(15, Math.abs(s.v) * 1.2) * Math.sign(s.v);
         if (s.v && (!T(s.x, s.z) || !T(s.x - Math.sin(s.h) * d, s.z - Math.cos(s.h) * d))) s.v *= 1 - Math.min(1, 2.5 * h);
       }
-      wrecks.update(h, inV ? inV.sim : player); yardTick();
+      wrecks.update(h, inV ? inV.sim : player); yardTick(); rideTick();
       if (!inV) { const [dx, dz] = cam.moveDir(a.mx, a.my), b = board.step(h); if (b !== null) player.step(h, b ?? { dx, dz, run: a.run, jump: a.jump }); }
     },
     /** ambient cars around the focus (separate so boot.js can time it) */
@@ -290,6 +297,7 @@ export async function makePlay({ scene, cells, mats, car, walker, time, get, pau
       if (rider.on) { avatar.rig.air(avatar.anim.T, { vy: -2, fall: rider.t < 1.2 ? 1 : 0.15, t: avatar.t }); avatar.update(dt, ['thrown', 0.3]); riderFrame(dt); }
       else avatar.update(dt, seated ?? avatar.walker(player, wet));   // the skinned protagonist: gait / jump / falls / swim (sim/avatar.js)
       const t = inV ? { ...inV.sim.pose(alpha), v: inV.sim.v, car: true } : { ...pp, v: player.v, car: false };
+      audio.update(dt, { mode: !inV ? 'foot' : inV.kind === 'heli' || inV.kind === 'tram' ? inV.kind : 'car', v: inV ? inV.sim.v : player.v, spec: inV?.spec, thr: Math.abs(A.throttle || 0), rotor: heli?.rotor, ph: player.ph, air: player.air, wet });
       const txt = !inV ? '' : inV.kind === 'tram' ? `${trams.nextStop(inV.sim)}${inV.sim.cur.doors > 0.5 && !touchUI ? tr(' · F bajar') : ''}` : `${Math.round(Math.abs(inV.sim.v) * 3.6)} km/h`;
       if (hud.textContent !== txt) { hud.textContent = txt; hud.hidden = !txt; }
       if (inV?.kind !== 'heli' && inV?.kind !== 'tram') dbgWalls.update(dt, inV ? { ...t, y: inV.sim.y, hw: car.p.halfW ?? 0.85, hl: car.p.halfL ?? 2.2 } : { ...t, y: player.y, h: 0, hw: 0.3, hl: 0.3 });

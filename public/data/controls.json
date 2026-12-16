@@ -52,6 +52,8 @@
     { "code": "HH1", "vehicle": "porsche-911-996", "label": "aparca un Porsche 911 delante de ti" },
     { "code": "HH2", "vehicle": "ferrari-360-modena", "label": "aparca un Ferrari 360 Modena delante de ti" },
     { "code": "HH3", "vehicle": "nissan-350z", "label": "aparca un Nissan 350Z delante de ti" },
-    { "code": "HH4", "vehicle": "bmw-m3-e46", "label": "aparca un BMW M3 delante de ti" }
+    { "code": "HH4", "vehicle": "bmw-m3-e46", "label": "aparca un BMW M3 delante de ti" },
+    { "code": "HH5", "vehicle": "skate-tabla", "label": "deja un monopatín delante de ti" },
+    { "code": "HH6", "vehicle": "bici-paseo", "label": "deja una bici delante de ti" }
   ]
 }

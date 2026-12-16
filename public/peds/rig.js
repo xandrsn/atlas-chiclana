@@ -195,6 +195,8 @@ export class Rig {
         E(P, 11, -1.3, 0, 0.2); E(P, 12, 1.5); E(P, 13, 0.0); E(P, 14, -1.3, 0, -0.2); E(P, 15, 1.5); E(P, 16, 0.0); break;
       case 'mount': this.loco(P, { ph: 0, A: 0, walk: 0, run: 0, t: 0 }); O(P, 0, -0.06, 0); E(P, 0, 0.2, 0, 0.12); E(P, 1, 0.2); arms(-0.9, 0.25, -0.5);
         E(P, 14, -0.7, 0, -1.05); E(P, 15, 0.9); E(P, 16, 0.2); break;
+      case 'skate': O(P, 0, -0.07, 0); E(P, 0, 0.12, 1.3, 0); E(P, 2, 0, -0.45, 0); E(P, 4, 0, -0.75, 0); arms(-0.25, 0.75, -0.35, -0.25, -0.75, -0.35);   // side-on to the board, knees soft, looking ahead, arms out
+        E(P, 11, -0.3, 0, 0.28); E(P, 12, 0.5); E(P, 13, -0.15); E(P, 14, -0.3, 0, -0.28); E(P, 15, 0.5); E(P, 16, -0.15); break;
       case 'limp': this.lie(P, -1); E(P, 0, -Math.PI / 2, 0.3, 0.2); arms(0.3, 1.1, -0.6, -0.5, -0.9, -0.2); E(P, 12, 0.8); E(P, 15, 0.3); break;
       default: throw new Error('pose ' + name);
     }
@@ -212,6 +214,8 @@ export class Rig {
   }
   /** pushed / bumped: lunge to catch the balance, recover; u 0..1 */
   stumble(P, u) { return this.seq(P, [[0, this.key('stand')], [0.3, this.key('lunge')], [0.62, this.key('catch')], [1, this.key('stand')]], u); }
+  /** riding a bicycle: the seated bike key, legs turning the pedals (ph: crank angle) */
+  cycle(P, ph) { P.set(this.key('bike')); const s = Math.sin(ph), c = Math.cos(ph); E(P, 11, -1.0 + 0.4 * s, 0, 0.12); E(P, 12, 1.05 + 0.45 * c); E(P, 14, -1.0 - 0.4 * s, 0, -0.12); E(P, 15, 1.05 - 0.45 * c); return P; }
 }
 /** [upper arm x, y, z, forearm x, y, z] of the left and the right arm */
 const GESTURE = [null,

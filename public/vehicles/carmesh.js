@@ -253,6 +253,30 @@ function sideWindows(B, cab, chw, w, belt, roof) {
 function bike(B, spec, lod) {
   const d = spec.dims, z = d.wheelbase / 2, r = d.wheelRadius, paint = [spec.palette[0], true], H = d.height;
   const lamp = (col, code, y0, y1, zz, w) => B.style(col, code).quad(v3(-w, y0, zz), v3(w, y0, zz), v3(w, y1, zz), v3(-w, y1, zz), v3(0, (y0 + y1) / 2, zz - Math.sign(zz) * 0.5));
+  if (spec.body?.skate) {   // deck with kicked-up tail and nose, two trucks (the wheels are the axle rolls)
+    const t = 0.1, L = d.length / 2;
+    B.style(...paint).box(-0.11, 0.11, t, t + 0.02, -L + 0.12, L - 0.12);
+    B.style(...paint).box(-0.1, 0.1, t + 0.02, t + 0.07, L - 0.12, L, undefined, 0.9, 0.9); B.style(...paint).box(-0.1, 0.1, t + 0.02, t + 0.07, -L, -L + 0.12, undefined, 0.9, 0.9);
+    B.style('#1a1a1a').box(-0.105, 0.105, t + 0.02, t + 0.025, -L + 0.12, L - 0.12);   // grip tape
+    for (const s of [-1, 1]) B.style(TRIM).box(-0.08, 0.08, r, t, s * z - 0.03, s * z + 0.03);
+    return;
+  }
+  if (spec.body?.bicycle) {   // diamond frame of thin boxes, saddle, bars, chainring
+    const sy = r + 0.55, hy = H - 0.05, tube = (y0, y1, z0, z1) => { const n = 5; for (let k = 0; k < n; k++) { const a = k / n, b = (k + 1) / n; B.style(...paint).box(-0.02, 0.02, y0 + (y1 - y0) * a - 0.02, y0 + (y1 - y0) * b + 0.02, z0 + (z1 - z0) * a - 0.02, z0 + (z1 - z0) * b + 0.02); } };
+    tube(r, sy - 0.05, -0.08, -0.15);        // seat tube (bottom bracket -> saddle)
+    tube(sy - 0.1, hy - 0.12, -0.12, z - 0.1); // top tube
+    tube(r, hy - 0.12, -0.08, z - 0.1);      // down tube
+    tube(r, sy - 0.1, -z, -0.13);            // seat stay
+    B.style(TRIM).box(-0.025, 0.025, r, r + 0.03, -z, -0.08);   // chain stay
+    B.style(TRIM).box(-0.02, 0.02, r, hy, z - 0.02, z + 0.02);   // fork / stem
+    B.style(TRIM).box(-0.3, 0.3, hy, hy + 0.03, z - 0.12, z - 0.07);   // bars
+    if (lod) return;
+    B.style('#151515').box(-0.07, 0.07, sy, sy + 0.05, -0.26, -0.04);   // saddle
+    B.style(TRIM).box(0.03, 0.05, r - 0.09, r + 0.09, -0.17, 0.01);    // chainring
+    B.style(TRIM).box(-0.02, 0.02, r + 0.02, r + 0.08, z + 0.04, z + 0.12);   // front reflector bracket
+    lamp(TAIL, LAMP.tail, r + 0.2, r + 0.26, -z - 0.05, 0.04);
+    return;
+  }
   if (spec.body?.scooter) {   // step-through: leg shield + floorboard + rounded rear body over the engine
     B.style(TRIM).box(-0.04, 0.04, r, H - 0.12, z - 0.12, z - 0.02);                                   // fork / steering column
     B.style(...paint).box(-0.2, 0.2, r + 0.05, H - 0.25, z - 0.3, z - 0.1, undefined, 0.75, 0.8);    // leg shield

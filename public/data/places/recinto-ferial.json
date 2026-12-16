@@ -1,0 +1,1124 @@
+{
+ "slug": "recinto-ferial",
+ "name": "Recinto Ferial (Feria de San Antonio)",
+ "category": "venue",
+ "status": "implemented",
+ "lon": -6.1551543,
+ "lat": 36.4284448,
+ "radius": 330,
+ "facts": {
+  "summary": "Recinto ferial de Chiclana en el Parque Periurbano Las Albinas, montado como en la Feria y Fiestas de San Antonio (junio): portada iluminada, calle del Real con casetas de rayas y farolillos, caseta municipal y zona de atracciones con noria.",
+  "sources": [
+   {
+    "url": "https://www.dechiclana.com/eventos-fiestas/feria-sanantonio/plano-casetas-atracciones-feria-san-antonio-2024/",
+    "note": "Plano oficial del Ayuntamiento 2024: 27 casetas numeradas con nombre, Avd. del Vino Oloroso, Calle del Infierno, Avd. del Moscatel, Avd. del Vino Fino, atracciones, Recinto Ecuestre, Caseta Municipal (18), Equimar (19)"
+   },
+   {
+    "url": "https://diariobahiadecadiz.com/sin-seccion/todo-listo-para-vivir-de-la-feria-de-san-antonio-2023-de-chiclana",
+    "note": "2023: 24 casetas en Las Albinas del Torno, area de descanso junto a las casetas de marcha, aseos, Caseta Municipal y Equimar"
+   },
+   {
+    "url": "https://diariobahiadecadiz.com/sin-seccion/la-feria-de-san-antonio-con-novedades",
+    "note": "2016: nueva portada, reubicacion de casetas (Caseta Municipal, Equimar), paseo de caballos, cacharritos"
+   },
+   {
+    "url": "https://transparencia.chiclana.es/wp-content/uploads/2021/07/ORDENANZA_FERIA_MODIFICACION_2013.pdf",
+    "note": "Ordenanza de la Feria"
+   },
+   {
+    "url": "https://www.openstreetmap.org/way/142824640",
+    "note": "Contorno del recinto: «Parque Periurbano Las Albinas (Recinto Ferial)» (ODbL), ya presente en data/osm.json y data/poi.json"
+   }
+  ],
+  "confidence": "official-plan-2024+osm-outline",
+  "guessed": [
+   "Posición exacta de cada caseta, atracción y calle (el plano oficial es una ilustración isométrica sin escala: se colocó aproximadamente dentro del contorno real)",
+   "Tipo y número exacto de atracciones (en el plano: noria, torre, tiovivos, sillas, autos de choque, montañas rusas; aquí las montañas rusas se sustituyen por torres)",
+   "Nombres de puestos de comida (Turrón, Churros…), genéricos",
+   "Tamaño y colores de casetas",
+   "Diseño de la portada",
+   "Todo el recinto pintado como albero"
+  ]
+ },
+ "photos": [],
+ "log": [
+  {
+   "t": "2026-11-11T08:05Z",
+   "by": "implementer",
+   "msg": "Generado por scripts/feria_build.mjs: portada, 124 casetas, 14 hileras de farolillos sobre el Real, caseta municipal, noria y puestos. Solo el contorno procede de datos; el resto es verosímil pero no documentado (ver facts.guessed). Pendiente de investigador/verificador con fotos reales."
+  },
+  {
+   "t": "2026-11-11T23:05Z",
+   "by": "implementer",
+   "msg": "Generado por scripts/feria_build.mjs: portada, 22 casetas, 20 hileras de farolillos sobre el Real, caseta municipal, noria y puestos. Solo el contorno procede de datos; el resto es verosímil pero no documentado (ver facts.guessed). Pendiente de investigador/verificador con fotos reales."
+  },
+  {
+   "t": "2026-11-12T07:02Z",
+   "by": "implementer",
+   "msg": "Generado por scripts/feria_build.mjs: portada, 27 casetas, 19 hileras de farolillos sobre el Real, caseta municipal, noria y puestos. Solo el contorno procede de datos; el resto es verosímil pero no documentado (ver facts.guessed). Pendiente de investigador/verificador con fotos reales."
+  }
+ ],
+ "design": {
+  "areas": [
+   {
+    "kind": "albero",
+    "poly": [
+     [
+      -6.155242,
+      36.425873
+     ],
+     [
+      -6.153698,
+      36.428559
+     ],
+     [
+      -6.15337,
+      36.429067
+     ],
+     [
+      -6.153885,
+      36.429121
+     ],
+     [
+      -6.154243,
+      36.429475
+     ],
+     [
+      -6.154003,
+      36.430676
+     ],
+     [
+      -6.154279,
+      36.430796
+     ],
+     [
+      -6.157267,
+      36.429041
+     ],
+     [
+      -6.156057,
+      36.428018
+     ],
+     [
+      -6.155308,
+      36.427139
+     ],
+     [
+      -6.155492,
+      36.426783
+     ],
+     [
+      -6.155367,
+      36.426193
+     ]
+    ],
+    "y": 0.1
+   }
+  ],
+  "paths": [
+   {
+    "kind": "albero",
+    "pts": [
+     [
+      -6.1552325,
+      36.4261818
+     ],
+     [
+      -6.1551097,
+      36.4275468
+     ],
+     [
+      -6.1551543,
+      36.4289836
+     ],
+     [
+      -6.1547302,
+      36.4301061
+     ]
+    ],
+    "width": 17,
+    "color": "#dcbd72"
+   }
+  ],
+  "walls": [],
+  "buildings": [],
+  "elements": [
+   {
+    "kind": "portada",
+    "at": [
+     -6.1552164,
+     36.4263068
+    ],
+    "rot": 185.9,
+    "size": [
+     34,
+     20,
+     2.6
+    ],
+    "color": "#c8322b",
+    "text": "FERIA DE SAN ANTONIO"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1551421,
+     36.4281152
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#2e8b57",
+    "text": "1 Medios Comunicación"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1551226,
+     36.4282671
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#1f6fb5",
+    "text": "2 El Surtidor 2"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1551032,
+     36.428419
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#c8322b",
+    "text": "3 Ancá Santi"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1550838,
+     36.4285708
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#d9a21a",
+    "text": "4 Cuarenta&Tantos"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1550643,
+     36.4287227
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#2e8b57",
+    "text": "5 El Marinero"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1553641,
+     36.4281336
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#c8322b",
+    "text": "6 La Azotea"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1553447,
+     36.4282855
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#2e8b57",
+    "text": "7 El Principiante"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1553253,
+     36.4284374
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#1f6fb5",
+    "text": "8 El Aljibe"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1553058,
+     36.4285892
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#c8322b",
+    "text": "9 La Caseta"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1552864,
+     36.4287411
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#d9a21a",
+    "text": "10 Mi Niña Clara"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1550392,
+     36.4289192
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#2e8b57",
+    "text": "11 El Abrevadero"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1550198,
+     36.4290711
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#c8322b",
+    "text": "12 Jolgorio"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1550003,
+     36.4292229
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#2e8b57",
+    "text": "13 Bamboo"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1552327,
+     36.4291609
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#1f6fb5",
+    "text": "14 El Surtidor"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1552132,
+     36.4293128
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#c8322b",
+    "text": "15 Kaos Lounge Beach"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1551938,
+     36.4294646
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#d9a21a",
+    "text": "16 Tabú"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1551743,
+     36.4296165
+    ],
+    "rot": 95.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#2e8b57",
+    "text": "17 Hdad. Humildad y Paciencia"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1548084,
+     36.4282681
+    ],
+    "rot": 275.9,
+    "size": [
+     24,
+     3.8,
+     26
+    ],
+    "color": "#2e8b57",
+    "text": "19 Equimar"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1547889,
+     36.42842
+    ],
+    "rot": 275.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#1f6fb5",
+    "text": "20 La Extremeña"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1547695,
+     36.4285719
+    ],
+    "rot": 275.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#c8322b",
+    "text": "21 Puerta Chiquero"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1547501,
+     36.4287237
+    ],
+    "rot": 275.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#d9a21a",
+    "text": "22 El Entresijo"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1547306,
+     36.4288756
+    ],
+    "rot": 275.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#2e8b57",
+    "text": "23 La Rocina"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1547112,
+     36.4290274
+    ],
+    "rot": 275.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#c8322b",
+    "text": "24 Magalloop"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1546917,
+     36.4291793
+    ],
+    "rot": 275.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#2e8b57",
+    "text": "25 PSOE"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1546723,
+     36.4293311
+    ],
+    "rot": 275.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#1f6fb5",
+    "text": "26 Cuentame&Varadero"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1546529,
+     36.429483
+    ],
+    "rot": 275.9,
+    "size": [
+     14,
+     3.8,
+     18
+    ],
+    "color": "#c8322b",
+    "text": "27 La Morena"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1547694,
+     36.4297996
+    ],
+    "rot": 185.9,
+    "size": [
+     34,
+     5,
+     28
+    ],
+    "color": "#a3211c",
+    "text": "18 CASETA MUNICIPAL"
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1551982,
+     36.4264498
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1551753,
+     36.4266284
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1551524,
+     36.4268071
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1551296,
+     36.4269858
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1551067,
+     36.4271644
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1550838,
+     36.4273431
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.155061,
+     36.4275217
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1550381,
+     36.4277004
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1550152,
+     36.427879
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1549924,
+     36.4280577
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1549695,
+     36.4282364
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1549466,
+     36.428415
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1549238,
+     36.4285937
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1549009,
+     36.4287723
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.154878,
+     36.428951
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1548552,
+     36.4291296
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1548323,
+     36.4293083
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1548095,
+     36.4294869
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "garland",
+    "at": [
+     -6.1547866,
+     36.4296656
+    ],
+    "rot": 5.9,
+    "size": [
+     17,
+     5.4
+    ]
+   },
+   {
+    "kind": "signpost",
+    "at": [
+     -6.1550757,
+     36.4265299
+    ],
+    "text": "Avd. del Vino Oloroso",
+    "color": "#a3211c"
+   },
+   {
+    "kind": "signpost",
+    "at": [
+     -6.1549842,
+     36.4272445
+    ],
+    "text": "Calle del Infierno",
+    "color": "#a3211c"
+   },
+   {
+    "kind": "signpost",
+    "at": [
+     -6.1549752,
+     36.4281917
+    ],
+    "text": "Avd. del Moscatel",
+    "color": "#2e8b57"
+   },
+   {
+    "kind": "signpost",
+    "at": [
+     -6.1548437,
+     36.429219
+    ],
+    "text": "Avd. del Vino Fino",
+    "color": "#2e8b57"
+   },
+   {
+    "kind": "bench",
+    "at": [
+     -6.1549228,
+     36.4288644
+    ],
+    "variant": "wood",
+    "rot": 90
+   },
+   {
+    "kind": "planter",
+    "at": [
+     -6.1548562,
+     36.4288589
+    ]
+   },
+   {
+    "kind": "bench",
+    "at": [
+     -6.1549068,
+     36.4289895
+    ],
+    "variant": "wood",
+    "rot": 90
+   },
+   {
+    "kind": "planter",
+    "at": [
+     -6.1548402,
+     36.428984
+    ]
+   },
+   {
+    "kind": "bench",
+    "at": [
+     -6.1548908,
+     36.4291145
+    ],
+    "variant": "wood",
+    "rot": 90
+   },
+   {
+    "kind": "planter",
+    "at": [
+     -6.1548242,
+     36.429109
+    ]
+   },
+   {
+    "kind": "bench",
+    "at": [
+     -6.1548748,
+     36.4292396
+    ],
+    "variant": "wood",
+    "rot": 90
+   },
+   {
+    "kind": "planter",
+    "at": [
+     -6.1548082,
+     36.4292341
+    ]
+   },
+   {
+    "kind": "carousel",
+    "at": [
+     -6.1547356,
+     36.426908
+    ],
+    "size": [
+     6
+    ],
+    "color": "#1f6fb5"
+   },
+   {
+    "kind": "carousel",
+    "at": [
+     -6.1547423,
+     36.4272064
+    ],
+    "size": [
+     5.5
+    ],
+    "color": "#e67e22"
+   },
+   {
+    "kind": "carousel",
+    "at": [
+     -6.1546613,
+     36.4274886
+    ],
+    "size": [
+     5
+    ],
+    "color": "#2e8b57"
+   },
+   {
+    "kind": "caseta",
+    "at": [
+     -6.1545214,
+     36.427793
+    ],
+    "rot": 275.9,
+    "size": [
+     24,
+     5,
+     14
+    ],
+    "color": "#f4efe4",
+    "text": "AUTOS DE CHOQUE"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.1553536,
+     36.4264627
+    ],
+    "rot": 95.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#c8322b",
+    "text": "Turrón"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.1550256,
+     36.4265709
+    ],
+    "rot": 275.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#1f6fb5",
+    "text": "Tómbola"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.1553193,
+     36.4267306
+    ],
+    "rot": 95.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#2e8b57",
+    "text": "Buñuelos"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.1549913,
+     36.4268389
+    ],
+    "rot": 275.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#c8322b",
+    "text": "Algodón"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.155285,
+     36.4269986
+    ],
+    "rot": 95.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#1f6fb5",
+    "text": "Tiro al blanco"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.154957,
+     36.4271069
+    ],
+    "rot": 275.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#2e8b57",
+    "text": "Churros"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.1552507,
+     36.4272666
+    ],
+    "rot": 95.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#c8322b",
+    "text": "Patatas"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.1549227,
+     36.4273749
+    ],
+    "rot": 275.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#1f6fb5",
+    "text": "Gofres"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.1552164,
+     36.4275346
+    ],
+    "rot": 95.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#2e8b57",
+    "text": "Pesca de patos"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.1548884,
+     36.4276428
+    ],
+    "rot": 275.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#c8322b",
+    "text": "Manzanas"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.1551821,
+     36.4278026
+    ],
+    "rot": 95.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#1f6fb5",
+    "text": "Frutos secos"
+   },
+   {
+    "kind": "kiosk",
+    "at": [
+     -6.1548541,
+     36.4279108
+    ],
+    "rot": 275.9,
+    "size": [
+     5,
+     3,
+     4
+    ],
+    "color": "#2e8b57",
+    "text": "Pulpo"
+   }
+  ]
+ }
+}
